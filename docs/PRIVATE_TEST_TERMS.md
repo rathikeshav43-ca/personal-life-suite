@@ -1,0 +1,12 @@
+# Private test terms — version 2026-12-12-private-v1
+
+**Status:** Private adult development testing, not an offer to the public. These draft terms are for the repository owner and authorised testers. The owner must identify the actual publisher, legal name, postal/email contact and grievance channel before any external distribution. Do not use real sensitive data until the security and migration review is complete.
+
+1. Scope. The applications are personal tracking tools. You may use the preview for lawful private testing with your own data or data you are authorised to use. Features may change, fail or be withdrawn. No payment, bank connection, medical service, investment service or cloud account is offered in this preview.
+2. User content. You retain your rights to your personal entries. You must have rights to any material you import. The software and third-party components remain subject to their applicable ownership and licences. Nothing implies affiliation with Day One, FOLO or another reference product.
+3. Health. Health logs are not diagnostic, medical advice or emergency monitoring. Do not change medication based on the app, and do not rely on its reminders for critical treatment. Seek a qualified clinician for medical decisions.
+4. Finance. Reports are informational and may be incorrect. Independently verify accounting, investment and tax results. There is no regulated advisory, brokerage, account aggregation or tax filing service in the preview.
+5. Focus. A timer and shortcuts to Android settings are offered. The app does not promise that another app will be blocked, or that calls or messages will arrive. Keep emergency access available. Device restrictions are separately controlled by the user.
+6. Data. Read the separate privacy notice. Optional sharing requires a separate action. No consent to future services is obtained here. Backup, deletion and export have limitations; keep original data and verify exports before deletion.
+7. Liability and law. Indian law applies; nothing in these terms excludes rights or remedies that cannot lawfully be excluded. No assurance of uninterrupted service, data integrity or fitness for a particular purpose is given for this private preview. Disputes are subject to competent courts under applicable law.
+8. Changes. Material changes require a revised notice and renewed acceptance where appropriate. Stop using the preview if you disagree. The version and time of acceptance are stored locally.

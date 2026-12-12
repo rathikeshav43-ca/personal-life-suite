@@ -23,6 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import org.json.JSONObject
@@ -35,10 +39,10 @@ object Suite {
     val planner get() = BuildConfig.FLAVOR == "planner"
     val finance get() = BuildConfig.FLAVOR == "finance"
     val title get() = when {
-        health -> "MyHealth"
-        journal -> "MyJournal"
-        planner -> "MyPlanner"
-        finance -> "Finance Tracker Pro"
+        health -> "PLS Health Assistant"
+        journal -> "PLS Journal"
+        planner -> "PLS Personal Tracker"
+        finance -> "PLS Finance"
         else -> "Life Manager"
     }
 
@@ -57,6 +61,8 @@ object Suite {
 
 @Composable
 fun SuiteRoot(act: MainActivity) {
+    var consent by remember { mutableStateOf(SuiteConsent.accepted(act)) }
+    if (!consent) { AppTheme(isSystemInDarkTheme()) { ConsentGate(act) { consent = true; act.enableSuiteAfterConsent() } }; return }
     val v = Repo.version.intValue
     val tabs = Tab.values().filter { tabOn(it) }
     val nav = remember { Nav().apply { tab = tabs.first() } }
@@ -87,16 +93,43 @@ fun SuiteRoot(act: MainActivity) {
     BackHandler(enabled = cur != tabs.first()) { nav.tab = tabs.first(); nav.more = null }
     AppTheme(dark) {
         val p = LocalPal.current
-        Scaffold(containerColor = p.bg, bottomBar = { BottomBar(nav, tabs, cur) }) { pad ->
-            Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                Box(Modifier.widthIn(max = if (Suite.finance) 1200.dp else 720.dp).fillMaxSize()) {
-                    when (cur) {
-                        Tab.TODAY -> TodayScreen(act, nav)
-                        Tab.CALENDAR -> CalendarScreen(act, nav)
-                        Tab.JOURNAL -> JournalScreen(act, nav)
-                        Tab.WORKOUT -> if (Suite.health) HealthHome(act, nav) else WorkoutScreen(act, nav)
-                        Tab.MONEY -> if (Suite.finance) FinancePreview(act) else MoneyScreen(act, nav)
-                        Tab.MORE -> SuiteMore(act, nav, dark)
+        val drawer = rememberDrawerState(DrawerValue.Closed)
+        val scope = rememberCoroutineScope()
+        fun route(tab: Tab, sub: String? = null) { nav.tab = tab; nav.more = sub; scope.launch { drawer.close() } }
+        val links = when {
+            Suite.health -> listOf(Triple("Overview", Tab.WORKOUT, null), Triple("Medicines", Tab.MORE, "medicine"), Triple("Vitals", Tab.MORE, "vitals"))
+            Suite.journal -> listOf(Triple("Journal & memories", Tab.JOURNAL, null), Triple("Reflect on today", Tab.MORE, "journalImport"), Triple("Preferences", Tab.MORE, null))
+            Suite.planner -> listOf(Triple("Today & tracking", Tab.TODAY, null), Triple("Calendar", Tab.CALENDAR, null), Triple("Focus studio", Tab.MORE, "focus"), Triple("Habits", Tab.MORE, "habits"), Triple("Routine templates", Tab.MORE, "sched"), Triple("Insights", Tab.MORE, "rep"))
+            else -> listOf(Triple("Finance dashboard", Tab.MONEY, null), Triple("Original ledger (test only)", Tab.MORE, "legacyMoney"))
+        }
+        ModalNavigationDrawer(drawerState = drawer, drawerContent = {
+            ModalDrawerSheet(drawerContainerColor = p.sf) {
+                Column(Modifier.padding(20.dp)) {
+                    Text(Suite.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = p.ac)
+                    Text("Your personal space", color = p.mu)
+                }
+                HorizontalDivider()
+                links.forEach { (label, tab, sub) -> NavigationDrawerItem(label = { Text(label) }, selected = cur == tab && nav.more == sub,
+                    onClick = { route(tab, sub) }, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) }
+                NavigationDrawerItem(label = { Text("Settings & appearance") }, selected = cur == Tab.MORE && nav.more == null,
+                    onClick = { route(Tab.MORE) }, modifier = Modifier.padding(horizontal = 12.dp))
+            }
+        }) {
+            Scaffold(containerColor = p.bg, topBar = {
+                TopAppBar(title = { Text(Suite.title, fontWeight = FontWeight.SemiBold) },
+                    navigationIcon = { IconButton(onClick = { scope.launch { drawer.open() } }) { Icon(Ico.menu, "Open navigation") } },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = p.sf, titleContentColor = p.tx, navigationIconContentColor = p.ac))
+            }, bottomBar = { if (!Suite.finance || cur == Tab.MORE) BottomBar(nav, tabs, cur) }) { pad ->
+                Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.widthIn(max = if (Suite.finance) 1200.dp else 760.dp).fillMaxSize()) {
+                        when (cur) {
+                            Tab.TODAY -> if (Suite.planner) PlannerToday(act, nav) else TodayScreen(act, nav)
+                            Tab.CALENDAR -> CalendarScreen(act, nav)
+                            Tab.JOURNAL -> JournalScreen(act, nav)
+                            Tab.WORKOUT -> if (Suite.health) HealthHome(act, nav) else WorkoutScreen(act, nav)
+                            Tab.MONEY -> if (Suite.finance) FinancePreview(act) else MoneyScreen(act, nav)
+                            Tab.MORE -> SuiteMore(act, nav, dark)
+                        }
                     }
                 }
             }
@@ -108,13 +141,17 @@ fun SuiteRoot(act: MainActivity) {
 private fun SuiteMore(act: MainActivity, nav: Nav, dark: Boolean) {
     val p = LocalPal.current
     val page = nav.more
-    if (page != null && page in setOf("habits", "rep", "sched", "settings", "medicine", "financePro", "legacyMoney")) {
+    if (page != null && page in setOf("habits", "rep", "sched", "settings", "medicine", "financePro", "legacyMoney", "focus", "vitals", "journalImport", "legal")) {
         Column(Modifier.fillMaxSize()) {
             TopBar(when (page) {
                 "habits" -> "Habits"
                 "rep" -> "Insights"
                 "sched" -> "Plan"
                 "medicine" -> "Medicine log"
+                "focus" -> "Focus studio"
+                "journalImport" -> "Day reflection"
+                "legal" -> "Terms & privacy"
+                "vitals" -> "Vital measurements"
                 "financePro" -> "Finance Pro preview"
                 "legacyMoney" -> "Original Money module"
                 else -> "Settings"
@@ -123,6 +160,10 @@ private fun SuiteMore(act: MainActivity, nav: Nav, dark: Boolean) {
             when (page) {
                 "habits" -> HabitsScreen()
                 "medicine" -> MedicineLog()
+                "focus" -> FocusStudio()
+                "journalImport" -> JournalImport(act, nav)
+                "legal" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { Text("Terms of use", style=MaterialTheme.typography.titleLarge); Text(SuiteConsent.terms); Text("Privacy notice", style=MaterialTheme.typography.titleLarge); Text(SuiteConsent.privacy); Text(SuiteConsent.VERSION) }
+                "vitals" -> VitalLog()
                 "financePro" -> FinancePreview(act)
                 "legacyMoney" -> MoneyScreen(act, nav)
                 else -> key(page, dark) {
@@ -144,11 +185,14 @@ private fun SuiteMore(act: MainActivity, nav: Nav, dark: Boolean) {
             Text("The updated finance preview is the main Money tab. Do not enter the same live transactions in both ledgers; migration and reconciliation are pending.", color = p.mu)
         }
         if (Suite.planner) {
+            Button(onClick = { nav.more = "focus" }) { Text("Focus studio") }
             Button(onClick = { nav.more = "sched" }) { Text("Plan & schedules") }
             Button(onClick = { nav.more = "habits" }) { Text("Habits") }
             Button(onClick = { nav.more = "rep" }) { Text("Insights") }
             Button(onClick = { nav.more = "settings" }) { Text("Alarm settings") }
         }
+        if (Suite.journal) Button(onClick = { nav.more = "journalImport" }) { Text("Import today from planner") }
+        OutlinedButton(onClick = { nav.more = "legal" }) { Text("Terms & privacy") }
         Text("Appearance", color = p.tx)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("system", "light", "dark").forEach { mode ->
@@ -214,15 +258,19 @@ private fun FinancePreview(act: MainActivity) {
 
 @Composable
 private fun HealthHome(act: MainActivity, nav: Nav) {
-    var workout by remember { mutableStateOf(nav.workoutLog != null) }
-    LaunchedEffect(nav.workoutLog) { if (nav.workoutLog != null) workout = true }
+    var page by remember { mutableStateOf(if (nav.workoutLog != null) "train" else "home") }
+    LaunchedEffect(nav.workoutLog) { if (nav.workoutLog != null) page = "train" }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !workout, onClick = { workout = false }, label = { Text("Medicines") })
-            FilterChip(selected = workout, onClick = { workout = true }, label = { Text("Workout & diet") })
+        Box(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Seg(listOf("home" to "Today", "train" to "Fitness", "meds" to "Medicines", "vitals" to "Vitals"), page) { page = it }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (workout) WorkoutScreen(act, nav) else MedicineLog()
+            when (page) {
+                "train" -> WorkoutScreen(act, nav)
+                "meds" -> MedicineLog()
+                "vitals" -> VitalLog()
+                else -> HealthOverview { page = it }
+            }
         }
     }
 }

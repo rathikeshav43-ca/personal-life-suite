@@ -61,7 +61,18 @@ val LocalPal = staticCompositionLocalOf { LightPal }
 
 @Composable
 fun AppTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val p = if (dark) DarkPal else LightPal
+    val base = if (dark) DarkPal else LightPal
+    val accent = when {
+        Suite.health -> if (dark) Color(0xFFFF91A3) else Color(0xFFB93750)
+        Suite.journal -> if (dark) Color(0xFF75D7A5) else Color(0xFF237D58)
+        Suite.planner -> if (dark) Color(0xFFBDA7FF) else Color(0xFF6952B5)
+        Suite.finance -> if (dark) Color(0xFF67D6EA) else Color(0xFF087C9F)
+        else -> base.ac
+    }
+    val p = if (Suite.legacy) base else base.copy(ac = accent, acT = accent.copy(alpha = .13f),
+        acTx = if (dark) Color(0xFF111827) else Color.White,
+        bg = if (dark) Color(0xFF10141B) else Color(0xFFF7F8FA),
+        mu = if (dark) Color(0xFFABB4C3) else Color(0xFF536174))
     val scheme = if (dark) darkColorScheme(
         primary = p.ac, onPrimary = p.acTx, secondaryContainer = p.acT, onSecondaryContainer = p.ac,
         background = p.bg, onBackground = p.tx, surface = p.sf, onSurface = p.tx, surfaceVariant = p.sf2,
@@ -91,6 +102,7 @@ object Ico {
     val insights = ico("insights", "M3 3v18h18", "M7 16v-3", "M12 16V8", "M17 16v-6")
     val calendar = ico("calendar", "M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", "M4 10h16", "M8 2v4", "M16 2v4", "M8 14h.01", "M12 14h.01", "M16 14h.01")
     val money = ico("money", "M3 7a2 2 0 0 1 2-2h12v4", "M3 7v10a2 2 0 0 0 2 2h14V9H5a2 2 0 0 1-2-2z", "M16 14h.01")
+    val menu = ico("menu", "M4 6h16", "M4 12h16", "M4 18h16")
     val more = ico("more", "M5 12h.01", "M12 12h.01", "M19 12h.01", w = 3.2f)
     val back = ico("back", "M15 18l-6-6 6-6")
     val chev = ico("chev", "M9 18l6-6-6-6")

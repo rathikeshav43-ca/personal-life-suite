@@ -87,14 +87,24 @@ class MainActivity : FragmentActivity() {
         H.load(this)
         if (Suite.legacy) Mods.migrate(this) else Suite.prepare()
         handleIntent(intent)
-        if ((Suite.legacy || Suite.planner || Suite.journal) && Mods.setupDone() && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if ((Suite.legacy || (SuiteConsent.accepted(this) && (Suite.planner || Suite.journal))) && Mods.setupDone() && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             && !Store.p(this).contains("notifAskedNative")) {
             Store.p(this).edit().putBoolean("notifAskedNative", true).apply()
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
         setContent { if (Suite.legacy) AppRoot(this) else SuiteRoot(this) }
-        if (Suite.legacy || Suite.planner || Suite.journal) Scheduler.reschedule(this)
+        if (Suite.legacy || (SuiteConsent.accepted(this) && (Suite.planner || Suite.journal))) Scheduler.reschedule(this)
         if (Suite.legacy) Vault.backupAsync(this) // creates Documents/Life Manager on first run
+    }
+
+    fun enableSuiteAfterConsent() {
+        if (Suite.planner || Suite.journal) {
+            Scheduler.reschedule(this)
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && !Store.p(this).contains("notifAskedNative")) {
+                Store.p(this).edit().putBoolean("notifAskedNative",true).apply()
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS),1)
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -136,7 +146,7 @@ class MainActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         Repo.refresh()
-        if (Suite.legacy || Suite.planner) CalSync.syncAsync(this) // copies new/changed phone-calendar events (at most every 15 min)
+        if (Suite.legacy || (Suite.planner && SuiteConsent.accepted(this))) CalSync.syncAsync(this) // copies new/changed phone-calendar events (at most every 15 min)
         if (Suite.legacy) EmergencyCloud.onAppOpen(this) // emergency vault: "I'm alive" check-in, keep its file current, look for requests
         activeWeb?.evaluateJavascript("window.onNativeResume&&onNativeResume()", null)
     }

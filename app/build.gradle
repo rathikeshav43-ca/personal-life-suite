@@ -11,8 +11,8 @@ android {
         applicationId 'com.dayroutine.app'
         minSdk 26
         targetSdk 34
-        versionCode 14
-        versionName '12.0'
+        versionCode 16
+        versionName '14.0-dev'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         // Emergency-vault server settings. CI writes app/google-services.json (fetched with a short-lived
@@ -29,10 +29,10 @@ android {
     flavorDimensions 'product'
     productFlavors {
         legacy { dimension 'product'; manifestPlaceholders = [suiteLabel: 'Life Manager'] }
-        health { dimension 'product'; applicationIdSuffix '.health'; manifestPlaceholders = [suiteLabel: 'MyHealth'] }
-        journal { dimension 'product'; applicationIdSuffix '.journal'; manifestPlaceholders = [suiteLabel: 'MyJournal'] }
-        planner { dimension 'product'; applicationIdSuffix '.planner'; manifestPlaceholders = [suiteLabel: 'MyPlanner'] }
-        finance { dimension 'product'; applicationIdSuffix '.finance'; manifestPlaceholders = [suiteLabel: 'Finance Tracker Pro'] }
+        health { dimension 'product'; applicationIdSuffix '.health'; manifestPlaceholders = [suiteLabel: 'PLS Health Assistant'] }
+        journal { dimension 'product'; applicationIdSuffix '.journal'; manifestPlaceholders = [suiteLabel: 'PLS Journal'] }
+        planner { dimension 'product'; applicationIdSuffix '.planner'; manifestPlaceholders = [suiteLabel: 'PLS Personal Tracker'] }
+        finance { dimension 'product'; applicationIdSuffix '.finance'; manifestPlaceholders = [suiteLabel: 'PLS Finance'] }
     }
     buildTypes {
         debug { }
