@@ -1,0 +1,5 @@
+# Phase 2 private preview — 12 December 2026
+
+Copy the contents of this ZIP over your existing personal-life-suite repository (not the .git directory). Keep the original app and records. Prefer a separate branch phase2-mobile. Commit and push, then run only Build four standalone apps (development) on that branch. APK artifacts: PLSHealth-debug, PLSJournal-debug, PLSTracker-debug, PLSFinance-debug. No actual APK compiled here.
+
+Changes: drawer + flavor palettes + original vector icons; finance mobile CSS/bottom navigation; planner fixed/free activity timer and Focus Studio timer/system settings shortcuts; health landing and basic vital log; user-approved planner summary import into journal; first-run acceptance and separate terms/privacy with local version timestamp; draft predownload page and release checklist. See docs/RELEASE_AND_IP.md for limitations. Retains existing app IDs and underlying modules. No server deployment, no real user data in GitHub. Existing source code and dependency licences still require review. The original README describes Phase 1 and its old artifact names; use this document for Phase 2.

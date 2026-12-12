@@ -8,3 +8,9 @@ app/google-services.json
 firebase/functions/node_modules/
 firebase/.firebase/
 *-debug.log
+
+# Local signing materials and build logs
+*.keystore
+*.jks
+key.properties
+build-logs/

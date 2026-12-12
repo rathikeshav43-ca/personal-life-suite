@@ -230,6 +230,12 @@ private fun JournalHome(act: MainActivity, nav: Nav) {
                     val plain = !searching && q.isBlank() && tag == null && !starred
                     if (plain) {
                         item { WriteCard(all, onNew = { startNew(today) }, onOther = { pickDate(ctx, today) { startNew(it) } }) }
+                        if (Suite.journal) item {
+                            Button(
+                                onClick = { nav.more = "journalImport"; nav.tab = Tab.MORE },
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                            ) { Text("Fetch today's activity") }
+                        }
                         item { MomentsCard(today) { title, body, uris ->
                             if (uris.isEmpty()) { newEntry(today, body, title) } else { act.share.value = Share(listOf(title, body).filter { it.isNotBlank() }.joinToString("\n\n"), uris) } } }
                         item { OnThisDay(all) { nav.journalEntry = it } }

@@ -1,25 +1,30 @@
 name: Build four standalone apps (development)
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
   pull_request:
     paths:
       - 'app/**'
       - 'gradle/**'
       - '*.gradle'
+      - 'gradle.properties'
+      - 'gradlew'
       - '.github/workflows/suite-build.yml'
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { flavor: health, task: Health, label: MyHealth }
-          - { flavor: journal, task: Journal, label: MyJournal }
-          - { flavor: planner, task: Planner, label: MyPlanner }
-          - { flavor: finance, task: Finance, label: FinanceTrackerPro }
+          - { flavor: health, task: Health, label: PLSHealth }
+          - { flavor: journal, task: Journal, label: PLSJournal }
+          - { flavor: planner, task: Planner, label: PLSTracker }
+          - { flavor: finance, task: Finance, label: PLSFinance }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -27,17 +32,28 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
       - name: Build and run existing unit tests
-        run: gradle assemble${{ matrix.task }}Debug test${{ matrix.task }}DebugUnitTest --no-daemon
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p build-logs
+          bash ./gradlew :app:assemble${{ matrix.task }}Debug :app:test${{ matrix.task }}DebugUnitTest --no-daemon --console=plain --stacktrace 2>&1 | tee build-logs/${{ matrix.label }}.log
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.label }}-debug
           path: app/build/outputs/apk/${{ matrix.flavor }}/debug/*.apk
           if-no-files-found: error
-      - if: always()
+      - name: Save compiler log even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.label }}-build-log
+          path: build-logs/${{ matrix.label }}.log
+          if-no-files-found: ignore
+      - name: Save unit-test report if available
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.label }}-unit-test-report
           path: app/build/reports/tests/test${{ matrix.task }}DebugUnitTest/
+          if-no-files-found: ignore

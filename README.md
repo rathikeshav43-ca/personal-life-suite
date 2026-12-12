@@ -1,35 +1,25 @@
-# Four-app development branch
+# Personal Life Suite — complete Phase 2 private preview + Hotfix 01
 
-See [SUITE_DEVELOPMENT.md](SUITE_DEVELOPMENT.md) for scope, build steps and release blockers.
+This is a complete replacement source tree, not a patch. It combines Phase 1, Phase 2 and the JournalHome Kotlin hotfix. No new application IDs were introduced. The legacy flavor and server sources are retained, but the old legacy/Firebase workflows are archived under `docs/legacy-workflows/` rather than active in GitHub Actions.
 
-# Daily Routine — Android app
+## Replace the source on GitHub Desktop (Windows)
 
-Runs entirely on your phone. No account, no internet, no server.
+1. Back up the current repository folder (including hidden files), and preserve the original application and phone data. Keep the GitHub repository private.
+2. Switch to `main` in GitHub Desktop; ensure there are no uncommitted changes and fetch/pull if necessary.
+3. Extract this ZIP outside the repository. In GitHub Desktop choose Repository > Show in Explorer. In that repository folder, enable View > Show > Hidden items. Delete the existing project files and folders **except the `.git` directory**. Do not delete the repository itself or its `.git` directory. This ensures old deployment workflows do not remain active.
+4. Copy every extracted file and folder (including `.github`, `.gitattributes`, `.gitignore`) directly into the repository root. Do not copy an enclosing folder as a subdirectory. Confirm that `app`, `gradle`, `gradlew` and `.github/workflows/suite-build.yml` are present at the root.
+5. Commit to main with summary `Complete Phase 2 source with Kotlin hotfix and build diagnostics`, then Push origin. Do not merge the superseded phase2-mobile pull request into main.
+6. The four-app workflow runs automatically on pushes to main. In GitHub > Actions open the latest run of **Build four standalone apps (development)**; if necessary run it manually on main. Green jobs produce the APK artifacts below. If a job fails, download the associated `*-build-log` artifact from the run summary and share it for diagnosis. If a job fails before the Gradle step, download the job log from GitHub instead.
 
-## Get the APK (pick one)
+| App | APK artifact | Package ID |
+| --- | --- | --- |
+| PLS Health Assistant | PLSHealth-debug | com.dayroutine.app.health |
+| PLS Journal | PLSJournal-debug | com.dayroutine.app.journal |
+| PLS Personal Tracker | PLSTracker-debug | com.dayroutine.app.planner |
+| PLS Finance | PLSFinance-debug | com.dayroutine.app.finance |
 
-**A. GitHub (no installs, ~5 min)**
-1. Create a new private repo on github.com and upload everything in this folder (keep the `.github` folder).
-2. Open the **Actions** tab → "Build APK" runs automatically. When it turns green, open the run → download **DailyRoutine-apk**.
-3. Unzip → copy `app-debug.apk` to your phone → tap it → allow "Install unknown apps".
+## Scope and limitations
 
-**B. Android Studio**
-Open this folder → wait for sync → plug in phone (USB debugging on) → press ▶ Run.
-Or Build → Build APK(s) → `app/build/outputs/apk/debug/app-debug.apk`.
+See `PHASE2_README.md` for the feature summary (its older branch/update instructions are superseded by this README). See `docs/` for draft legal notices and the release checklist. The provisional names are not trademark-cleared. The finance UI is still an embedded local web preview and file import/export and live Tally integration remain disabled; the older Money ledger is separate. Focus Studio includes a timer and settings shortcuts, not automatic app blocking. Medicine reminders, encryption review, migration, independent backup/restore and production release testing are unfinished. No professional services are enabled. Use dummy data only.
 
-## First run (important)
-Open **Alerts & settings** and fix every ✗. On Xiaomi/Redmi, Oppo, Vivo, Realme, OnePlus and Samsung also:
-- Settings → Apps → Daily Routine → Battery → **No restrictions / Unrestricted**
-- Enable **Autostart** (Xiaomi/Oppo/Vivo) so alarms survive reboots.
-Then tap **Test alarm**, lock the phone, and confirm it rings.
-
-## How it works
-- **Week plan** maps each weekday to a schedule (Mon–Fri Weekday, Sat–Sun Weekend by default).
-- **Day tab** → tap a date → edit any activity. This only changes that date (yellow dot). The template stays unchanged. Use it the night before.
-- **Load a schedule for this day** puts a whole different schedule on one date.
-- **Schedules** → create custom schedules (blank or copied), then assign them to weekdays or to single dates.
-- Alerts per activity: none / 🔔 notification / ⏰ alarm (rings until dismissed, snooze 5 min), at start or 5–30 min before.
-- Alarms are planned 7 days ahead and re-planned after each alert, at midnight, and on reboot or time-zone change.
-- Date edits older than 30 days are cleaned up automatically. Back up from **Alerts & settings → Backup**.
-
-To change the look or logic of the screens, edit `app/src/main/assets/index.html` (you can open it in a desktop browser to preview).
+The original compile log showed a Kotlin compilation failure but omitted the detailed compiler diagnostics. Hotfix 01 removes the undefined RoutineImportCard reference; further compilation errors may remain. This tree has not been compiled or run on an Android device in the preparation environment. CI uses the Gradle wrapper (8.9), Java 17, and preserves logs on failure. APKs are debug builds; CI signing keys may change between runs, preventing in-place updates. Do not uninstall an app containing records to bypass a signing mismatch. The original app and data should remain untouched.
