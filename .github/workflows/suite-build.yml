@@ -16,10 +16,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { flavor: health, task: Health, label: MyHealth }
-          - { flavor: journal, task: Journal, label: MyJournal }
-          - { flavor: planner, task: Planner, label: MyPlanner }
-          - { flavor: finance, task: Finance, label: FinanceTrackerPro }
+          - { flavor: health, task: Health, label: PLSHealth }
+          - { flavor: journal, task: Journal, label: PLSJournal }
+          - { flavor: planner, task: Planner, label: PLSTracker }
+          - { flavor: finance, task: Finance, label: PLSFinance }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5

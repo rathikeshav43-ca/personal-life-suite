@@ -71,7 +71,7 @@ body::before{content:"DEVELOPMENT PREVIEW — separate local ledger; export, imp
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Finance Tracker Pro</title>
+<title>Money Compass</title>
 
 
 <style>
@@ -685,7 +685,7 @@ body::before{content:"DEVELOPMENT PREVIEW — separate local ledger; export, imp
 <div id="loginOverlay">
   <div class="login-box">
     <div class="lock-icon">🔐</div>
-    <div class="login-logo">Finance Tracker Pro</div>
+    <div class="login-logo">Money Compass</div>
     <div class="login-subtitle">Your personal finance vault — enter your password to continue</div>
     <div class="login-field">
       <label>Password</label>
@@ -737,7 +737,7 @@ body::before{content:"DEVELOPMENT PREVIEW — separate local ledger; export, imp
 </div>
 
 <div class="header">
-  <h1>💰 Finance Tracker Pro</h1>
+  <h1>Money Compass</h1>
   <div class="header-right">
     <button class="btn btn-ghost" onclick="exportCSV()">⬇ CSV</button>
     <button class="btn btn-success" onclick="exportExcel()">⬇ Excel</button>
@@ -6164,7 +6164,10 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   window.switchTab=function(id){const result=original.apply(this,arguments);sync(id);return result;};
   Object.keys(groups).forEach(g=>{
-   const b=document.createElement('button');b.type='button';b.textContent=g;buttons[g]=b;
+   const b=document.createElement('button');b.type='button';
+   const marks={Home:'⌂',Transactions:'⇄',Wealth:'◈',Reports:'▥',More:'⋯'};
+   const mark=document.createElement('span');mark.className='nav-mark';mark.setAttribute('aria-hidden','true');mark.textContent=marks[g];
+   const label=document.createElement('span');label.textContent=g;b.append(mark,label);buttons[g]=b;
    b.addEventListener('click',()=>window.switchTab(groups[g][0][0]));row.append(b);
   });
   select.addEventListener('change',()=>window.switchTab(select.value));
@@ -6173,6 +6176,28 @@ window.addEventListener('DOMContentLoaded', () => {
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
 </script>
+
+
+<style id="phase2-mobile">
+:root {--bg:#101922;--surface:#172530;--surface2:#203440;--border:#304958;--accent:#62D5EB;--accent2:#FF9295;--green:#5CE4A9;--blue:#85BFFF;--purple:#C6B0FF;--text:#F1F6FA;--muted:#A9BDCA}
+body {font-family:system-ui,-apple-system,sans-serif;line-height:1.45}
+.header {position:relative;background:var(--surface);padding:16px 20px;box-shadow:none}
+.header h1,.card-value,.amount-cell,.nw-total-value,.acct-balance,.month-total,.month-card h3,.ret-metric-value,.journal-line .journal-amount {font-family:system-ui,sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.header h1{font-size:1.25rem;font-weight:750;color:var(--text)}
+.card,.chart-box,.form-card,.acct-card,.nw-section,.data-card,.cf-card,.tax-card,.table-wrap {border-radius:20px;box-shadow:none}
+.card-value{font-size:clamp(1rem,4.5vw,1.65rem);overflow-wrap:anywhere}
+.btn-primary{background:#62D5EB;color:#102330}.btn-primary:hover{background:#8CE3F4}
+.btn,.filter-select,.period-control,.form-group input,.form-group select,.search-bar {min-height:44px}
+#suiteFinanceNav {padding:8px 14px;border:none;background:var(--surface)}
+#suiteFinanceNav .suite-group-row {position:fixed;z-index:140;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:7px 3px max(7px,env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -8px 24px #0002}
+#suiteFinanceNav .suite-group-row button {border:none;background:transparent;border-radius:14px;padding:5px 1px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:clamp(9px,2.7vw,12px);color:var(--muted)}
+#suiteFinanceNav .suite-group-row button[aria-pressed=true] {background:#62D5EB18;color:var(--accent)}
+#suiteFinanceNav .nav-mark {font-size:23px;line-height:24px}
+#suiteFinanceNav select {min-height:44px;border-radius:12px}
+.main {padding-bottom:100px}.fab{bottom:84px;background:#62D5EB;color:#102330}.toast{bottom:86px}
+@media(max-width:600px){.header{padding:14px}.header-right{width:100%;gap:6px}.main{padding:16px 12px 100px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:14px 11px}.card-label{font-size:.65rem;letter-spacing:.035em}.card-count{font-size:.65rem}.charts-row{gap:12px}.chart-box{padding:15px}.reporting-period-bar{padding:10px 12px}.section-header{gap:6px}.form-card{padding:15px}.table-wrap{max-width:100%}.fab{right:15px}.bar-label{width:90px}.bar-amount{width:70px}.donut-wrap{align-items:center}}
+@media(max-width:340px){.cards{grid-template-columns:1fr}}
+</style>
 
 </body>
 </html>
