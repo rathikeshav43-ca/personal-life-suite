@@ -12,6 +12,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -180,7 +184,9 @@ private fun JournalHome(act: MainActivity, nav: Nav) {
     var legacyTab by rememberSaveable { mutableStateOf("entries") }
     val tab = if(Suite.journal) nav.journalView else legacyTab
     fun setTab(id:String) { if(Suite.journal)nav.journalView=id else legacyTab=id }
-    var dayFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    var legacyDayFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    val dayFilter = if (Suite.journal) nav.journalDayFilter else legacyDayFilter
+    fun selectDay(value: String?) { if (Suite.journal) nav.journalDayFilter = value else legacyDayFilter = value }
     var q by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
     var tag by rememberSaveable { mutableStateOf<String?>(null) }
@@ -228,7 +234,7 @@ private fun JournalHome(act: MainActivity, nav: Nav) {
                     placeholder = { Text("Search words, #tags or places") })
             }
             if(!Suite.journal) item { Box(Modifier.padding(vertical = 4.dp)) { Seg(listOf("entries" to "Entries", "calendar" to "Calendar", "photos" to "Photos", "tags" to "Tags"), tab) { setTab(it) } } }
-            if(Suite.journal && tab=="entries") item { DayCircles(dayFilter?.let { LocalDate.parse(it) },hasData={ d -> inBook.any{it.str("date")==d.toString()} },onPick={dayFilter=it.toString()},onAll={dayFilter=null}) }
+            if(Suite.journal && tab=="entries") item { DayCircles(dayFilter?.let { LocalDate.parse(it) },hasData={ d -> inBook.any{it.str("date")==d.toString()} },onPick={selectDay(it.toString())},onAll={selectDay(null)}) }
             when (tab) {
                 "entries" -> {
                     val plain = !searching && q.isBlank() && tag == null && !starred && dayFilter==null
@@ -281,7 +287,7 @@ private fun JournalHome(act: MainActivity, nav: Nav) {
                     val tags = inBook.flatMap { Journal.tags(it) }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
                     if (tags.isEmpty()) Text("Add tags to entries (work, family, gym…) to group them here.", color = p.mu, modifier = Modifier.padding(16.dp))
                     FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        tags.forEach { (t, n) -> Pill("#$t  $n", fg = p.ac, bg = p.acT) { tag = t; dayFilter=null; setTab("entries") } }
+                        tags.forEach { (t, n) -> Pill("#$t  $n", fg = p.ac, bg = p.acT) { tag = t; selectDay(null); setTab("entries") } }
                     }
                 }
             }
@@ -292,7 +298,7 @@ private fun JournalHome(act: MainActivity, nav: Nav) {
 
     tplFor?.let { d ->
         ModalBottomSheet(onDismissRequest = { tplFor = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = p.sf) {
-            Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 30.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 30.dp)) {
                 Text("New entry · ${if (d == today) "today" else d.nice()}", color = p.tx, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 TemplateRow("📝", "Blank page", "Start from nothing") { tplFor = null; newEntry(d) }
                 Journal.templates().forEach { t ->
@@ -596,8 +602,8 @@ private fun JournalSettings(act: MainActivity, current: List<JSONObject>, onClos
             text = {
                 Column {
                     OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("e.g. Work, Gratitude, Travel") })
-                    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        JCOLORS.forEach { c -> Box(Modifier.size(28.dp).clip(CircleShape).background(Color(c)).border(if (c == color) 3.dp else 0.dp, p.tx, CircleShape).clickable { color = c }) }
+                    FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        JCOLORS.forEachIndexed { index, c -> Box(Modifier.size(48.dp).selectable(selected = c == color, role = Role.RadioButton, onClick = { color = c }).semantics { contentDescription = "Journal colour ${index + 1}" }, contentAlignment = Alignment.Center) { Box(Modifier.size(32.dp).clip(CircleShape).background(Color(c)).border(if (c == color) 3.dp else 0.dp, p.tx, CircleShape)) } }
                     }
                     if (b != null && Journal.journals().size > 1) Text("Delete journal (entries move to ${Journal.journals().first { it.id != b.id }.name})", color = p.bad, fontSize = 13.sp,
                         modifier = Modifier.padding(top = 16.dp).clickable { confirm(ctx, "Delete the ${b.name} journal? Its entries are kept and moved.", "Delete") { Journal.deleteJournal(b.id); editBook = null } })
@@ -634,10 +640,10 @@ private fun JournalSettings(act: MainActivity, current: List<JSONObject>, onClos
                 Column {
                     TimeField("Time", time) { time = it }
                     Lab("Days")
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf("M", "T", "W", "T", "F", "S", "S").forEachIndexed { i, l ->
                             val d = i + 1; val on = d in days
-                            Box(Modifier.size(32.dp).clip(CircleShape).background(if (on) p.ac else p.sf2).clickable { if (on) days.remove(d) else days.add(d) }, contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(48.dp).clip(CircleShape).background(if (on) p.ac else p.sf2).selectable(selected = on, role = Role.Checkbox, onClick = { if (on) days.remove(d) else days.add(d) }).semantics { contentDescription = java.time.DayOfWeek.of(d).getDisplayName(TextStyle.FULL, Locale.getDefault()) }, contentAlignment = Alignment.Center) {
                                 Text(l, color = if (on) p.acTx else p.tx, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             }
                         }

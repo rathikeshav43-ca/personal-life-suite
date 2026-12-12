@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.dayroutine.app
 
@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
@@ -41,17 +42,17 @@ fun MedicineLog() {
         Text("Record a dose", style = MaterialTheme.typography.titleLarge, color = p.tx)
         Text("Use this as a personal record of your prescribed medicines. No dosing advice. Set daily reminders under Medicine schedules.", color = p.mu)
         OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Medicine name") },
-            singleLine = true, modifier = Modifier.fillMaxWidth())
+            singleLine = true, modifier = Modifier.fillMaxWidth().testTag("medicine_name"))
         OutlinedTextField(value = dose, onValueChange = { dose = it }, label = { Text("Prescribed dose (e.g. 5 mg)") },
-            singleLine = true, modifier = Modifier.fillMaxWidth())
+            singleLine = true, modifier = Modifier.fillMaxWidth().testTag("medicine_dose"))
         OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("Notes (optional)") },
             modifier = Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf("Taken", "Missed", "Skipped").forEach { option ->
-                FilterChip(selected = status == option, onClick = { status = option }, label = { Text(option) })
+                FilterChip(selected = status == option, onClick = { status = option }, label = { Text(option) }, modifier = Modifier.heightIn(min = 48.dp).testTag("medicine_status_$option"))
             }
         }
-        Button(enabled = name.isNotBlank() && dose.isNotBlank(), onClick = {
+        Button(modifier = Modifier.fillMaxWidth().testTag("medicine_save"), enabled = name.isNotBlank() && dose.isNotBlank(), onClick = {
             val entry = JSONObject().put("id", uid()).put("name", name.trim()).put("dose", dose.trim())
                 .put("note", note.trim()).put("status", status)
                 .put("recordedAt", LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME))

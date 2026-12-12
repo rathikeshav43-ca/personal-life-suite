@@ -13,6 +13,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -241,9 +243,10 @@ fun NumField(label: String, value: String, modifier: Modifier = Modifier, hint: 
 @Composable
 fun ChipToggle(t: String, on: Boolean, color: Color = LocalPal.current.ac, onClick: () -> Unit) {
     val p = LocalPal.current
-    Text(t, color = if (on) p.tx else p.mu, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) color.copy(alpha = 0.18f) else p.sf)
-            .border(1.dp, if (on) color else p.line, RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp))
+    Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(20.dp)).background(if (on) color.copy(alpha = 0.18f) else p.sf)
+            .border(1.dp, if (on) color else p.line, RoundedCornerShape(20.dp)).selectable(selected = on, role = Role.Checkbox, onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
+        Text(t, color = if (on) p.tx else p.mu, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 @Composable

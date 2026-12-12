@@ -15,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
@@ -65,10 +66,10 @@ private fun dateOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefa
     var menu by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("New measurement", style = MaterialTheme.typography.headlineSmall)
-        Box { OutlinedButton(onClick = { menu = true }) { Text(type) }; DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { listOf("BP (mmHg)","Glucose (mg/dL)","Weight (kg)","Pulse (bpm)","Sleep (hours)","SpO2 (%)","HbA1c (%)","Other").forEach { t -> DropdownMenuItem(text = { Text(t) }, onClick = { type = t; menu = false }) } } }
-        OutlinedTextField(value = value, onValueChange = { value = it }, label = { Text("Reading") }, modifier = Modifier.fillMaxWidth())
+        Box { OutlinedButton(onClick = { menu = true }, modifier=Modifier.fillMaxWidth().testTag("vital_picker")) { Text(type) }; DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { listOf("BP (mmHg)","Glucose (mg/dL)","Weight (kg)","Pulse (bpm)","Sleep (hours)","SpO2 (%)","HbA1c (%)","Other").forEach { t -> DropdownMenuItem(text = { Text(t) }, onClick = { type = t; menu = false }, modifier=Modifier.testTag("vital_type_$t")) } } }
+        OutlinedTextField(value = value, onValueChange = { value = it }, label = { Text("Reading") }, modifier = Modifier.fillMaxWidth().testTag("vital_reading"))
         OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("Context / notes") }, modifier = Modifier.fillMaxWidth())
-        Button(enabled = value.isNotBlank(), onClick = { val next = listOf(JSONObject().put("type",type).put("value",value.trim()).put("note",note.trim()).put("at",System.currentTimeMillis())) + items; if(saveRows(c,"vitals",next)) { items=next; value=""; note="" } else toast(c,"Unable to save") }) { Text("Save measurement") }
+        Button(modifier=Modifier.fillMaxWidth().testTag("vital_save"), enabled = value.isNotBlank(), onClick = { val next = listOf(JSONObject().put("type",type).put("value",value.trim()).put("note",note.trim()).put("at",System.currentTimeMillis())) + items; if(saveRows(c,"vitals",next)) { items=next; value=""; note="" } else toast(c,"Unable to save") }) { Text("Save measurement") }
         Text("History", style = MaterialTheme.typography.titleLarge)
         items.forEachIndexed { i, x -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text(x.str("type")+" · "+x.str("value")); Text(dateOf(x.optLong("at")).toString()+" · "+clock(x.optLong("at")),color=LocalPal.current.mu); Text(x.str("note")); TextButton(onClick = { confirm(c,"Delete this measurement?","Delete") { val next=items.filterIndexed { j,_ -> j!=i }; if(saveRows(c,"vitals",next)) items=next } }) { Text("Delete") } } } }
     }

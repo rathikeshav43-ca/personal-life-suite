@@ -190,6 +190,7 @@ class Nav {
     var day by mutableStateOf(LocalDate.now())
     var logReq by mutableStateOf<Pair<LocalDate, String>?>(null)
     var journalView by mutableStateOf("entries")
+    var journalDayFilter by mutableStateOf<String?>(null)
     var journalDate by mutableStateOf<LocalDate?>(null)   // request: start a new entry for this date
     var journalEntry by mutableStateOf<String?>(null)     // entry open in the editor
     var journalMood by mutableStateOf<Int?>(null)         // mood picked on the journal widget

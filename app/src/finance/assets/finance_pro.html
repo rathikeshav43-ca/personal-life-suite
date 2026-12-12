@@ -827,7 +827,7 @@
   <!-- ===================== ENTRIES PANEL ===================== -->
   <div id="panel-entries" class="panel">
     <div class="period-scope-note"><strong id="entriesPeriodCaption">All transaction dates</strong> · The transaction list below follows the reporting period selected above.</div>
-    <div class="mobile-heading"><h2>Activity ledger</h2><button class="btn btn-primary" id="newEntryToggle" aria-expanded="false" aria-controls="addEntryForm" onclick="suiteToggleEntry()">＋ Add</button></div>
+    <div class="mobile-heading"><h2>Activity ledger</h2><button class="btn btn-primary" id="newEntryToggle" aria-expanded="false" aria-controls="addEntryForm" aria-label="Add transaction" title="Add transaction" onclick="suiteToggleEntry()">＋</button></div>
     <div class="form-card entry-form-card" id="addEntryForm" hidden>
       <div class="entry-form-head">
         <div><h2>Record Transaction</h2><p>Use Expense for actual spending. Use the money-movement options for advances, recoveries and repayments so they are not counted as income or expense.</p></div>
@@ -862,11 +862,11 @@
       <div id="expenseClassificationSection" class="entry-section">
         <div class="entry-section-title">Expense classification</div>
         <div class="form-grid">
-          <div class="form-group"><label>Nature / Category</label><select id="inp-cat" onchange="updateSubCats(); applySmartRule()"><option value="Needs">Needs</option><option value="Wants_Lifestyle">Wants / Lifestyle</option><option value="Savings_Investment">Savings & Investment</option><option value="Miscellaneous">Miscellaneous</option></select></div>
-          <div class="form-group"><label>Type / Sub-category</label><select id="inp-subcat"></select></div>
+          <div class="form-group"><label>Nature / Category</label><select id="inp-cat" onchange="manualClassification('inp'); updateSubCats()"><option value="Needs">Needs</option><option value="Wants_Lifestyle">Wants / Lifestyle</option><option value="Savings_Investment">Savings & Investment</option><option value="Miscellaneous">Miscellaneous</option></select></div>
+          <div class="form-group"><label>Type / Sub-category</label><select id="inp-subcat" onchange="manualClassification('inp')"></select></div>
           <div class="form-group"><label>Exceptional / One-off?</label><select id="inp-exceptional"><option value="No">No</option><option value="Yes">Yes — exclude from analysis</option></select></div>
         </div>
-        <div id="splitSectionHeader" style="display:flex;justify-content:space-between;align-items:center;margin-top:7px"><div class="form-section-title" style="margin-bottom:0">Split expense (optional)</div><button class="btn btn-ghost btn-sm" type="button" id="splitToggleBtn" onclick="toggleSplitPanel()">+ Split</button></div>
+        <div id="splitSectionHeader" style="display:flex;justify-content:space-between;align-items:center;margin-top:7px"><div class="form-section-title" style="margin-bottom:0">Split expense (optional)</div><button class="btn btn-ghost btn-sm" type="button" id="splitToggleBtn" aria-label="Open split expense" title="Open split expense" aria-expanded="false" onclick="toggleSplitPanel()">+</button></div>
         <div id="splitPanel" style="display:none;margin-top:10px"><div style="font-size:0.78rem;color:var(--muted);margin-bottom:8px">Break this expense into categories. The split total must equal the amount.</div><div id="splitRows"></div><button class="split-add-btn" type="button" onclick="addSplitRow()">+ Add split line</button><div id="splitTotalInfo" style="font-size:0.78rem;color:var(--muted);margin-top:6px"></div></div>
       </div>
 
@@ -1417,7 +1417,7 @@
   <div id="panel-rules" class="panel">
     <div class="section-header">
       <div><div class="section-title">Smart Categorization Rules</div><div class="section-subtitle">Keywords are matched case-insensitively against description</div></div>
-      <button class="btn btn-primary btn-sm" onclick="addRule()">+ Add Rule</button>
+      <button class="btn btn-primary btn-sm" onclick="addRule()" aria-label="Add rule" title="Add rule">+</button>
     </div>
     <div class="rules-wrap" id="rulesContainer"></div>
   </div>
@@ -1892,13 +1892,13 @@
       <div class="form-group full"><label>Description</label><input type="text" id="qa-desc" placeholder="e.g. Coffee, Petrol…" oninput="qaSmartRule()"></div>
       <div class="form-group"><label>Amount (₹)</label><input type="number" id="qa-amount" placeholder="0" min="0"></div>
       <div class="form-group"><label>Date</label><input type="date" id="qa-date"></div>
-      <div class="form-group"><label>Category</label><select id="qa-cat" onchange="qaUpdateSub()">
+      <div class="form-group"><label>Category</label><select id="qa-cat" onchange="manualClassification('qa');qaUpdateSub()">
         <option value="Needs">Needs</option>
         <option value="Wants_Lifestyle">Wants / Lifestyle</option>
         <option value="Savings_Investment">Savings & Investment</option>
         <option value="Miscellaneous">Miscellaneous</option>
       </select></div>
-      <div class="form-group"><label>Sub Category</label><select id="qa-subcat"></select></div>
+      <div class="form-group"><label>Sub Category</label><select id="qa-subcat" onchange="manualClassification('qa')"></select></div>
       <div class="form-group"><label>Type</label><select id="qa-txtype">
         <option value="Expense">Expense</option>
         <option value="Income">Income</option>
@@ -1934,14 +1934,11 @@
 <div class="toast" id="toast"></div>
 
 <!-- EDIT MODAL -->
-<div class="modal-overlay hidden" id="editModal">
+<div class="modal-overlay hidden" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
   <div class="modal">
-    <h2>✏️ Edit Entry</h2>
-    <div class="form-grid" id="editFormFields"></div>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeEditModal()">Cancel</button>
-      <button class="btn btn-primary" onclick="saveEditEntry()">Save Changes</button>
-    </div>
+    <header class="edit-toolbar"><h2 id="editTitle">Edit transaction</h2><button type="button" class="icon-action" aria-label="Close editor" title="Close editor" onclick="closeEditModal()">×</button></header>
+    <div id="editFeedback" role="status" aria-live="polite" hidden></div><div id="editScroll" class="edit-scroll"><div class="form-grid" id="editFormFields"></div></div>
+    <footer class="modal-actions edit-footer"><button class="btn btn-ghost" onclick="closeEditModal()">Cancel</button><button class="btn btn-primary" onclick="saveEditEntry()">Save changes</button></footer>
   </div>
 </div>
 
@@ -2069,14 +2066,14 @@ let _searchDebounce = null;
 // DEFAULT SMART RULES
 // ============================================================
 const DEFAULT_RULES = [
-  { id: 'r1', keywords: 'petrol,fuel,uber,ola,rapido,auto,cab', category: 'Needs', subcat: 'Travel/transport' },
-  { id: 'r2', keywords: 'amazon,myntra,flipkart,meesho,shopping,zara', category: 'Wants_Lifestyle', subcat: 'Clothing & personal care' },
+  { id: 'r1', keywords: 'petrol,fuel,uber,ola,rapido,auto,cab', category: 'Needs', subcat: 'Fuel' },
+  { id: 'r2', keywords: 'amazon,myntra,flipkart,meesho,shopping,zara', category: 'Wants_Lifestyle', subcat: 'Clothing & footwear' },
   { id: 'r3', keywords: 'sip,mutual fund,fd,fixed deposit,shares,equity', category: 'Savings_Investment', subcat: 'Mutual funds / SIP' },
-  { id: 'r4', keywords: 'rent,electricity,internet,wifi,bill,water', category: 'Needs', subcat: 'Utilities & internet' },
-  { id: 'r5', keywords: 'swiggy,zomato,food,restaurant,lunch,dinner,tea,coffee,groceries', category: 'Needs', subcat: 'Food (groceries + meals)' },
-  { id: 'r6', keywords: 'movie,netflix,prime,hotstar,entertainment,concert', category: 'Wants_Lifestyle', subcat: 'Entertainment & fun' },
-  { id: 'r7', keywords: 'doctor,hospital,pharmacy,medicine,health', category: 'Needs', subcat: 'Insurance & health' },
-  { id: 'r8', keywords: 'donation,charity,ngo,temple', category: 'Miscellaneous', subcat: 'Others' },
+  { id: 'r4', keywords: 'rent,electricity,internet,wifi,bill,water', category: 'Needs', subcat: 'Other utilities' },
+  { id: 'r5', keywords: 'swiggy,zomato,food,restaurant,lunch,dinner,tea,coffee,groceries', category: 'Needs', subcat: 'Groceries & household provisions' },
+  { id: 'r6', keywords: 'movie,netflix,prime,hotstar,entertainment,concert', category: 'Wants_Lifestyle', subcat: 'Entertainment / movies / events' },
+  { id: 'r7', keywords: 'doctor,hospital,pharmacy,medicine,health', category: 'Needs', subcat: 'Doctor / hospital' },
+  { id: 'r8', keywords: 'donation,charity,ngo,temple', category: 'Miscellaneous', subcat: 'Other / uncategorised' },
 ];
 
 // ============================================================
@@ -2085,6 +2082,7 @@ const DEFAULT_RULES = [
 
 /** Load all data from localStorage, migrating old entries */
 function loadData() {
+  loadCustomSubcategories();
   // Load entries (with migration support)
   const saved = localStorage.getItem('ft_entries_v2');
   if (saved) {
@@ -2516,22 +2514,83 @@ function clearFilters() {
 // ============================================================
 
 /** Apply smart rules based on description keyword matching */
-function applySmartRule() {
-  const desc = (document.getElementById('inp-desc')?.value || '').toLowerCase();
-  if (!desc) return;
-  for (const rule of rules) {
-    const keywords = rule.keywords.split(',').map(k => k.trim().toLowerCase());
-    if (keywords.some(k => k && desc.includes(k))) {
-      document.getElementById('inp-cat').value = rule.category;
-      updateSubCats();
-      const subEl = document.getElementById('inp-subcat');
-      if (subEl && rule.subcat) {
-        const opts = Array.from(subEl.options).map(o => o.value);
-        if (opts.includes(rule.subcat)) subEl.value = rule.subcat;
-      }
-      break;
-    }
+// A rule is a suggestion until the user explicitly selects a classification.
+// Do not let narration edits or a category change override that choice.
+const classificationManual = {inp:false, qa:false};
+function manualClassification(prefix) { classificationManual[prefix] = true; }
+const customCategoryKey = 'ft_custom_subcategories_v1';
+let customSubcategories = {};
+const legacyRuleAliases = {'Travel/transport':'Fuel','Clothing & personal care':'Clothing & footwear','Utilities & internet':'Other utilities','Food (groceries + meals)':'Groceries & household provisions','Entertainment & fun':'Entertainment / movies / events','Insurance & health':'Doctor / hospital','Others':'Other / uncategorised'};
+function validCategoryName(name) { return typeof name==='string' && name.trim().length>0 && name.length<=64 && !/[\u0000-\u001f\u007f]/.test(name) && !['__proto__','constructor','prototype'].includes(name.toLowerCase()); }
+function loadCustomSubcategories() {
+  try { customSubcategories=JSON.parse(localStorage.getItem(customCategoryKey)||'{}')||{}; } catch {customSubcategories={};}
+  for(const cat of Object.keys(SUB_CATS)) {
+    const list=Array.isArray(customSubcategories[cat])?customSubcategories[cat]:[];
+    customSubcategories[cat]=[];
+    for(const name of list) if(validCategoryName(name)&&!SUB_CATS[cat].some(v=>v.toLowerCase()===name.trim().toLowerCase())) {SUB_CATS[cat].push(name.trim());customSubcategories[cat].push(name.trim());}
   }
+}
+function categoryOptions(cat, saved='') {
+  const values=[...(SUB_CATS[cat]||['Other / uncategorised'])];
+  if(saved&&!values.includes(saved))values.push(saved); // retain historical classification on edit
+  return values;
+}
+function suggestClassification(prefix) {
+  const type=document.getElementById(prefix+'-txtype')?.value;
+  if(classificationManual[prefix]||!['Expense','Reimbursement'].includes(type))return;
+  const desc=document.getElementById(prefix+'-desc').value.toLowerCase();
+  if(!desc)return;
+  const rule=rules.find(r=>String(r.keywords||'').split(',').some(k=>k.trim()&&desc.includes(k.trim().toLowerCase())));
+  if(!rule||!Object.hasOwn(SUB_CATS,rule.category))return;
+  const subs=SUB_CATS[rule.category];
+  const suggested=subs.includes(rule.subcat)?rule.subcat:legacyRuleAliases[rule.subcat];
+  // Do not silently classify into the first unrelated subcategory.
+  if(!subs.includes(suggested))return;
+  document.getElementById(prefix+'-cat').value=rule.category;
+  if(prefix==='inp')updateSubCats(suggested);else qaUpdateSub(suggested);
+}
+function applySmartRule(){suggestClassification('inp');}
+// Inline editor rather than a second nested popup. The parent category remains
+// one of the four reporting buckets; custom expense types are reusable.
+function installCategoryCreate(prefix, catId=prefix+'-cat', subId=prefix+'-subcat') {
+  const cat=document.getElementById(catId), select=document.getElementById(subId);
+  if(!cat||!select||select.dataset.createReady)return;
+  select.dataset.createReady='1';
+  const row=document.createElement('div');row.className='category-select-row';select.before(row);row.append(select);
+  const plus=document.createElement('button');plus.type='button';plus.className='icon-action category-plus';plus.textContent='+';plus.title='Create expense category';plus.setAttribute('aria-label','Create expense category');row.append(plus);
+  const editor=document.createElement('div');editor.className='category-create';editor.hidden=true;
+  editor.innerHTML='<label class="category-create-label">New expense category</label><div class="category-select-row"><input type="text" maxlength="64" aria-label="New expense category name" placeholder="e.g. Study materials"><button type="button" class="icon-action category-confirm" aria-label="Save category" title="Save category">✓</button><button type="button" class="icon-action" aria-label="Cancel category" title="Cancel category">×</button></div><p class="category-feedback" role="status"></p>';
+  row.after(editor);const input=editor.querySelector('input'),feedback=editor.querySelector('p');
+  const hide=()=>{editor.hidden=true;input.value='';feedback.textContent='';};
+  plus.onclick=()=>{if(!editor.hidden){hide();return;}editor.hidden=false;feedback.textContent='Under '+(CAT_LABELS[cat.value]||cat.value);input.focus();};
+  cat.addEventListener('change',hide);
+  editor.querySelector('[aria-label="Cancel category"]').onclick=()=>{hide();plus.focus();};
+  const save=()=>{
+    const name=input.value.trim(),group=cat.value;
+    if(select.disabled||!Object.hasOwn(SUB_CATS,group)||!validCategoryName(name)){feedback.textContent='Enter a valid category name (1–64 characters).';return;}
+    const existing=SUB_CATS[group].find(v=>v.toLowerCase()===name.toLowerCase());
+    if(!existing){
+      const next={...customSubcategories,[group]:[...(customSubcategories[group]||[]),name]};
+      try{localStorage.setItem(customCategoryKey,JSON.stringify(next));}catch{feedback.textContent='Could not save category. Please free device storage and retry.';return;}
+      customSubcategories=next;SUB_CATS[group].push(name);
+    }
+    const selected=existing||name;
+    // Refresh every open selector belonging to this parent without changing its selection.
+    for(const key of ['inp','edit','rec','qa']) {
+      const c=document.getElementById(key+'-cat'), v=document.getElementById(key+'-subcat');
+      if(c?.value===group&&v) { const old=v===select?selected:v.value;v.innerHTML=categoryOptions(group,old).map(n=>optionMarkup(n,n,old)).join(''); }
+    }
+    for(const r of document.querySelectorAll('.split-row')) {
+      const c=r.querySelector('.split-category'),v=r.querySelector('.split-subcategory');
+      if(c?.value===group&&v){const old=v===select?selected:v.value;v.innerHTML=categoryOptions(group,old).map(n=>optionMarkup(n,n,old)).join('');}
+    }
+    if(prefix==='inp'||prefix==='qa')manualClassification(prefix);
+    hide();select.focus();showToast(existing?'Existing category selected':'Category created ✓');
+  };
+  editor.querySelector('[aria-label="Save category"]').onclick=save;
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save();}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();hide();plus.focus();}});
+  const sync=()=>{plus.disabled=select.disabled;if(select.disabled)hide();};
+  new MutationObserver(sync).observe(select,{attributes:true,attributeFilter:['disabled']});sync();
 }
 
 // ============================================================
@@ -2720,7 +2779,7 @@ function updateFormForTxType() {
   const splitHeader=document.getElementById('splitSectionHeader'), splitBtn=document.getElementById('splitToggleBtn'), splitPanel=document.getElementById('splitPanel');
   if (splitHeader) splitHeader.style.display=isExpense?'flex':'none';
   if (splitBtn) splitBtn.disabled=!isExpense;
-  if (!isExpense && splitPanel) { splitPanel.style.display='none'; if(splitBtn)splitBtn.textContent='+ Split'; }
+  if (!isExpense && splitPanel) { splitPanel.style.display='none'; if(splitBtn){splitBtn.textContent='+';splitBtn.setAttribute('aria-expanded','false');splitBtn.setAttribute('aria-label','Open split expense');} }
 
   const taxAllowed=isExpense||isInvestment||isReimbursement||type==='Income';
   setMainFieldState('inp-taxrel',taxAllowed); if(!taxAllowed)document.getElementById('inp-taxrel').value='No'; toggleTaxFields();
@@ -2781,6 +2840,8 @@ function populateAccountDropdowns() {
 }
 
 function clearForm() {
+  classificationManual.inp=false;
+  const editor=document.querySelector("#expenseClassificationSection .category-create");if(editor){editor.hidden=true;editor.querySelector("input").value="";}
   document.getElementById('inp-date').value = new Date().toISOString().slice(0, 10);
   document.getElementById('inp-desc').value = '';
   document.getElementById('inp-amount').value = '';
@@ -2802,7 +2863,7 @@ function clearForm() {
   const adv=document.getElementById('entryAdvancedDetails');if(adv)adv.open=false;
   const splitPanel=document.getElementById('splitPanel');if(splitPanel)splitPanel.style.display='none';
   const splitRows=document.getElementById('splitRows');if(splitRows)splitRows.replaceChildren();
-  const splitBtn=document.getElementById('splitToggleBtn');if(splitBtn)splitBtn.textContent='+ Split';
+  const splitBtn=document.getElementById('splitToggleBtn');if(splitBtn){splitBtn.textContent='+';splitBtn.setAttribute('aria-expanded','false');splitBtn.setAttribute('aria-label','Open split expense');}
   updateSubCats(); updateFormForTxType();
 }
 function clearInvForm() {
@@ -2814,6 +2875,7 @@ function clearInvForm() {
   document.getElementById('inv-category').value = 'Short-term';
 }
 function clearRecForm() {
+  const editor=document.querySelector('#panel-recurring .category-create:not([hidden])');if(editor)editor.querySelector('[aria-label="Cancel category"]').click();
   ['rec-desc','rec-amount','rec-start','rec-end'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
@@ -2828,6 +2890,7 @@ function clearRecForm() {
 // ============================================================
 
 function addEntry() {
+  if([...document.querySelectorAll('#addEntryForm .category-create:not([hidden])')].some(el=>el.getClientRects().length)){showToast('Save or cancel the new category first.','error');return;}
   const date=document.getElementById('inp-date').value;
   const cat=document.getElementById('inp-cat').value;
   const sub=document.getElementById('inp-subcat').value;
@@ -2863,8 +2926,9 @@ function addEntry() {
   };
   const splitEntries=txType==='Expense'?collectSplitEntries(entry):[];
   if(splitEntries===null) return;
+  const oldEntries=entries.slice();
   if(splitEntries.length>0)splitEntries.forEach(se=>entries.unshift(se));else entries.unshift(entry);
-  saveEntries();populateMonthDropdowns();invalidateDashCache();renderAll('all');clearForm();
+  try { saveEntries(); } catch (_) { entries=oldEntries;showToast('Could not save transaction. Free storage and retry.','error');return; }populateMonthDropdowns();invalidateDashCache();renderAll('all');clearForm();
   showToast(splitEntries.length>0?`Split into ${splitEntries.length} entries ✓`:(MONEY_MOVEMENT_TYPES.has(txType)?'Journal movement recorded ✓':'Entry added ✓'));
   if(tallySettings.autoPost==='Yes'){const toPost=splitEntries.length>0?splitEntries:[entry];toPost.forEach(x=>postEntryToTally(x.id));}
   if(txType==='Expense'){
@@ -2906,7 +2970,7 @@ function openEditModal(id) {
   editEntryId = id;
   const fields = document.getElementById('editFormFields');
   const catOpts = Object.entries(CAT_LABELS).map(([v,l]) => optionMarkup(v, l, e.Category)).join('');
-  const subOpts = (SUB_CATS[e.Category] || ['Other / uncategorised']).map(s => optionMarkup(s, s, e['Sub Category'])).join('');
+  const subOpts = categoryOptions(e.Category,e['Sub Category']).map(s => optionMarkup(s, s, e['Sub Category'])).join('');
   const typeOpts = Object.entries(TRANSACTION_TYPE_LABELS).map(([v,l]) => optionMarkup(v, l, e.TransactionType || 'Expense')).join('');
   const acctOpts = getAccountChoices(e.Account).map(a => optionMarkup(a.name, a.name, e.Account)).join('');
   const personOpts = '<option value="">— None —</option>' + people.map(p => optionMarkup(p.name, `${p.name} (${p.rel})`, e.Person)).join('');
@@ -2947,7 +3011,21 @@ function openEditModal(id) {
     <div class="form-group" id="edit-taxamt-group"><label>Deductible Amount (₹)</label><input type="number" min="0" id="edit-taxamt" value="${Number(e.TaxDeductible) || 0}"></div>
     <div class="form-group" id="edit-taxremark-group"><label>Tax Remarks</label><input type="text" id="edit-taxremark" value="${escapeHtml(e.TaxRemarks || '')}"></div>
   `;
+  // Prioritise amount, description, type and classification. Optional accounting
+  // and tax fields remain editable in a collapsible section, without resetting them.
+  const byId=id=>document.getElementById(id).closest('.form-group');
+  const advanced=document.createElement('details');advanced.className='edit-advanced';advanced.innerHTML='<summary>Accounting & tax details</summary><div class="form-grid"></div>';
+  for(const id of ['edit-refno','edit-paymode','edit-exceptional','edit-tally-main-ledger','edit-tally-account-ledger','edit-cftype','edit-taxrel','edit-taxsec','edit-taxamt','edit-taxremark'])advanced.lastElementChild.append(byId(id));
+  fields.append(advanced);
+  for(const id of ['edit-amount','edit-desc','edit-txtype','edit-cat','edit-subcat','edit-date'])fields.insertBefore(byId(id),advanced);
+  const core=['edit-amount','edit-desc','edit-txtype','edit-cat','edit-subcat','edit-date'];for(const id of core.reverse())fields.prepend(byId(id));
+  installCategoryCreate('edit');
+  const clearEditError=()=>{const f=document.getElementById('editFeedback');if(f.classList.contains('error'))f.hidden=true;};
+  fields.oninput=clearEditError;fields.onchange=clearEditError;
+  document.getElementById('editFeedback').hidden=true;
+  document.getElementById('toast').className='toast';
   document.getElementById('editModal').classList.remove('hidden');
+  document.getElementById('editScroll').scrollTop=0;
   enhanceSearchableSelect('edit-account','Search accounts…');
   enhanceSearchableSelect('edit-person','Search people…');
   updateEditFormForTxType(true);
@@ -2974,13 +3052,14 @@ function updateEditFormForTxType(initial=false) {
   const personGroup=document.getElementById('edit-person-group'),incomeSourceGroup=document.getElementById('edit-income-source-group'),tdsGroup=document.getElementById('edit-tds-group'),cfEl=document.getElementById('edit-cftype');
   const cfMap={Income:'Operating',Expense:'Operating',Investment:'Investing',Transfer:'Financing',Liability_Payment:'Financing',Reimbursement:'Operating',Loan_Given:'Financing',Loan_Recovery:'Financing',Loan_Received:'Financing',Loan_Repayment:'Financing',Journal:'Non-cash'};
   if(!initial&&cfEl&&cfMap[type])cfEl.value=cfMap[type];
-  if(NON_EXPENSE_DEFAULTS[type]){const [cat,sub]=NON_EXPENSE_DEFAULTS[type];catEl.value=cat;updateEditSubCats(sub);subEl.value=sub;}else if(type==='Investment'){catEl.value='Savings_Investment';updateEditSubCats();}
-  const natureEnabled=['Expense','Investment','Reimbursement'].includes(type);catEl.disabled=!natureEnabled||type==='Investment';subEl.disabled=!natureEnabled;exceptionalEl.disabled=type!=='Expense';if(type!=='Expense')exceptionalEl.value='No';
+  if(NON_EXPENSE_DEFAULTS[type]){const [cat,sub]=NON_EXPENSE_DEFAULTS[type];catEl.value=cat;updateEditSubCats(sub);subEl.value=sub;}else if(type==='Investment'&&!initial){catEl.value='Savings_Investment';updateEditSubCats();}
+  const natureEnabled=['Expense','Investment','Reimbursement'].includes(type);catEl.disabled=!natureEnabled||type==='Investment';subEl.disabled=!natureEnabled;catEl.closest('.form-group').hidden=!natureEnabled;subEl.closest('.form-group').hidden=!natureEnabled;exceptionalEl.disabled=type!=='Expense';if(type!=='Expense')exceptionalEl.value='No';
   const personTypes=['Reimbursement','Loan_Given','Loan_Recovery','Loan_Received','Loan_Repayment'];personGroup.style.display=personTypes.includes(type)?'':'none';incomeSourceGroup.style.display=type==='Income'?'':'none';tdsGroup.style.display=type==='Income'?'':'none';
   const jd=document.getElementById('edit-journal-debit-group'),jc=document.getElementById('edit-journal-credit-group');if(jd)jd.style.display=type==='Journal'?'':'none';if(jc)jc.style.display=type==='Journal'?'':'none';
   const taxAllowed=['Expense','Investment','Reimbursement','Income'].includes(type);taxEl.disabled=!taxAllowed;if(!taxAllowed)taxEl.value='No';toggleEditTaxFields();
 }
 function saveEditEntry() {
+  if(document.querySelector('#editFormFields .category-create:not([hidden])')){showToast('Save or cancel the new category first.','error');return;}
   if (!editEntryId) return;
   const idx = entries.findIndex(e => e.id === editEntryId);
   if (idx < 0) return;
@@ -2999,8 +3078,9 @@ function saveEditEntry() {
   if(txType==='Journal'&&editDebit.toLowerCase()===editCredit.toLowerCase()){showToast('Debit and credit ledgers must be different','error');return;}
   const month = MONTHS_ORDER[new Date(date).getMonth()];
   const taxRelevant = document.getElementById('edit-taxrel').disabled ? 'No' : document.getElementById('edit-taxrel').value;
-  entries[idx] = migrateEntry({
-    ...entries[idx],
+  const prior=entries[idx];
+  const changed = migrateEntry({
+    ...prior,
     Date: date, Month: month,
     Category: document.getElementById('edit-cat').value,
     'Sub Category': document.getElementById('edit-subcat').value,
@@ -3020,12 +3100,19 @@ function saveEditEntry() {
     TaxRemarks: taxRelevant === 'Yes' ? document.getElementById('edit-taxremark').value.trim() : '',
     TallyMainLedger: document.getElementById('edit-tally-main-ledger')?.value || '',
     TallyAccountLedger: document.getElementById('edit-tally-account-ledger')?.value || '',
-    DebitLedger: txType==='Journal'?editDebit:(entries[idx].DebitLedger||''),
-    CreditLedger: txType==='Journal'?editCredit:(entries[idx].CreditLedger||''),
+    DebitLedger: txType==='Journal'?editDebit:(prior.DebitLedger||''),
+    CreditLedger: txType==='Journal'?editCredit:(prior.CreditLedger||''),
     JournalDebitLedger: txType==='Journal'?editDebit:'',
     JournalCreditLedger: txType==='Journal'?editCredit:''
   });
-  saveEntries();
+  // Imported/posted vouchers retain their authoritative ledger mapping. For locally
+  // generated loan movements recompute the pair after account/person/type changes.
+  if(prior.TallyImported!=='Yes'&&prior.TallyPosted!=='Yes'&&txType!=='Journal'&&(MONEY_MOVEMENT_TYPES.has(txType)||MONEY_MOVEMENT_TYPES.has(prior.TransactionType))) {
+    changed.DebitLedger='';changed.CreditLedger='';
+    if(MONEY_MOVEMENT_TYPES.has(txType)){const pair=entryAccountingPair(changed);changed.DebitLedger=pair.debit;changed.CreditLedger=pair.credit;}
+  }
+  entries[idx]=changed;
+  try { saveEntries(); } catch (_) { entries[idx]=prior; showToast("Could not save changes. Free storage and retry.","error"); return; }
   populateMonthDropdowns();
   invalidateDashCache();
   renderAll('all');
@@ -3124,7 +3211,7 @@ function renderDashboard() {
   `;
 
   // Sub-category bar chart
-  const subMap = {};
+  const subMap = Object.create(null);
   regularData.forEach(e => {
     const k = e['Sub Category'] || 'Unknown';
     subMap[k] = (subMap[k] || 0) + e.Amount;
@@ -3138,7 +3225,7 @@ function renderDashboard() {
   document.getElementById('subCatChart').innerHTML = sorted.length
     ? sorted.map(([k, v]) => `
         <div class="bar-row">
-          <span class="bar-label" title="${k}">${k}</span>
+          <span class="bar-label" title="${escapeHtml(k)}">${escapeHtml(k)}</span>
           <div class="bar-track"><div class="bar-fill" style="width:${(v/maxVal*100).toFixed(1)}%;background:${catColor(k)}"></div></div>
           <span class="bar-amount">₹${fmt(v)}</span>
         </div>`).join('')
@@ -3286,7 +3373,7 @@ function renderTable() {
     if(e.Exceptional==='Yes')badges.push(`<span class="exceptional-badge" onclick="toggleExceptional('${e.id}')" style="cursor:pointer">⚡ One-off</span>`);
     if(e.TaxRelevant==='Yes'&&e.TaxSection)badges.push(`<span class="tax-badge">${escapeHtml(e.TaxSection)}</span>`);
     if(e.TallyReviewRequired==='Yes')badges.push('<span class="tally-chip" style="color:var(--warning)">Review</span>');
-    const tally=e.TallyImported==='Yes'?'<span class="tally-imported">↓ Imported</span>':e.TallyPosted==='Yes'?'<span class="tally-posted">↑ Posted</span>':`<button class="btn btn-ghost btn-sm" onclick="postEntryToTally('${e.id}')" title="Post to Tally">🧾</button>`;
+    const tally=e.TallyImported==='Yes'?'<span class="tally-imported">↓ Imported</span>':e.TallyPosted==='Yes'?'<span class="tally-posted">↑ Posted</span>':`<button class="btn btn-ghost btn-sm" onclick="postEntryToTally('${e.id}')" aria-label="Post to Tally" title="Post to Tally">🧾</button>`;
     return `<tr>
       <td style="white-space:nowrap">${e.Date}</td>
       <td><span class="type-badge ${typeClass}">${escapeHtml(TRANSACTION_TYPE_LABELS[type]||type)}</span></td>
@@ -3296,7 +3383,7 @@ function renderTable() {
       <td class="ledger-cell">${escapeHtml(pair.credit||'—')}</td>
       <td class="amount-cell" style="color:${amtColor}">₹${fmt(e.Amount)}${e.TDS>0?`<div class="entry-desc-meta">TDS ₹${fmt(e.TDS)}</div>`:''}</td>
       <td>${tally}</td>
-      <td style="white-space:nowrap"><button class="edit-btn" onclick="openEditModal('${e.id}')" title="Edit">✎</button><button class="delete-btn" onclick="deleteEntry('${e.id}')" title="Delete">✕</button></td>
+      <td style="white-space:nowrap"><button class="edit-btn" onclick="openEditModal('${e.id}')" aria-label="Edit transaction" title="Edit transaction">✎</button><button class="delete-btn" onclick="deleteEntry('${e.id}')" aria-label="Delete transaction" title="Delete transaction">✕</button></td>
     </tr>`;
   }).join('');
   const pag=document.getElementById('pagination');let html=`<button class="page-btn" onclick="gotoPage(${currentPage-1})" ${currentPage<=1?'disabled':''}>‹</button>`;
@@ -3926,10 +4013,11 @@ function renderTax() {
 // ============================================================
 
 function addRecurring() {
+  if(document.querySelector('#panel-recurring .category-create:not([hidden])')){showToast('Save or cancel the new category first.','error');return;}
   const desc = document.getElementById('rec-desc').value.trim();
-  const amount = parseFloat(document.getElementById('rec-amount').value) || 0;
+  const amount = Number(document.getElementById('rec-amount').value);
   const start = document.getElementById('rec-start').value;
-  if (!desc || !amount || !start) { showToast('Please fill description, amount, and start date', 'error'); return; }
+  if (!desc || !Number.isFinite(amount) || amount<=0 || !start) { showToast('Please fill description, amount, and start date', 'error'); return; }
   recurringTxns.unshift({
     id: 'rec_' + Date.now(),
     Description: desc, Amount: amount,
@@ -4002,13 +4090,13 @@ function renderRecurring() {
   }
   container.innerHTML = recurringTxns.map(rec => `
     <div class="recur-card">
-      <div class="recur-name">${rec.Description}</div>
+      <div class="recur-name">${escapeHtml(rec.Description)}</div>
       <div class="recur-amount">₹${fmt(rec.Amount)}</div>
       <div class="recur-meta">
         <span class="freq-badge">${rec.Frequency}</span>
-        <span class="cat-badge cat-${rec.Category}">${CAT_LABELS[rec.Category]}</span>
+        <span class="cat-badge cat-${rec.Category}">${escapeHtml(CAT_LABELS[rec.Category]||rec.Category)} · ${escapeHtml(rec['Sub Category']||'')}</span>
         <span class="text-muted" style="font-size:0.75rem;display:block;margin-top:4px">
-          From: ${rec.StartDate} ${rec.EndDate ? '→ ' + rec.EndDate : ''} | Account: ${rec.Account}
+          From: ${rec.StartDate} ${rec.EndDate ? '→ ' + rec.EndDate : ''} | Account: ${escapeHtml(rec.Account)}
         </span>
       </div>
       <div style="margin-top:10px">
@@ -4027,7 +4115,7 @@ function renderRules() {
     <div class="rule-row">
       <div style="flex:1">
         <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px">Keywords (comma-separated)</div>
-        <input class="rule-input" style="width:100%" value="${rule.keywords}" onchange="updateRule(${idx},'keywords',this.value)" placeholder="e.g. petrol,fuel,uber">
+        <input class="rule-input" style="width:100%" value="${escapeHtml(rule.keywords)}" onchange="updateRule(${idx},'keywords',this.value)" placeholder="e.g. petrol,fuel,uber">
       </div>
       <div>
         <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px">Category</div>
@@ -4038,7 +4126,7 @@ function renderRules() {
       <div>
         <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px">Sub Category</div>
         <select class="rule-input" id="rule-subcat-${idx}" onchange="updateRule(${idx},'subcat',this.value)">
-          ${(SUB_CATS[rule.category] || ['Others']).map(s => `<option ${rule.subcat === s ? 'selected' : ''}>${s}</option>`).join('')}
+          ${categoryOptions(rule.category,rule.subcat).map(s => optionMarkup(s,s,rule.subcat)).join('')}
         </select>
       </div>
       <button class="btn btn-danger btn-sm" onclick="deleteRule(${idx})" style="margin-top:18px">Delete</button>
@@ -4048,7 +4136,7 @@ function renderRules() {
 function updateRuleSubcats(idx, cat) {
   const sel = document.getElementById(`rule-subcat-${idx}`);
   if (!sel) return;
-  sel.innerHTML = (SUB_CATS[cat] || ['Others']).map(s => `<option>${s}</option>`).join('');
+  sel.innerHTML = (SUB_CATS[cat] || ['Others']).map(s => optionMarkup(s,s,'')).join('');
   rules[idx].subcat = sel.value;
   saveRules();
 }
@@ -4941,11 +5029,16 @@ function switchTab(id) {
   if (id === 'people') renderPeople();
 }
 
+let toastTimer;
 function showToast(msg, type = '') {
-  const t = document.getElementById('toast');
+  const t = document.getElementById('toast'); clearTimeout(toastTimer);
+  const edit=document.getElementById('editModal'), feedback=document.getElementById('editFeedback');
+  if(edit && !edit.classList.contains('hidden') && feedback){
+    t.className='toast';feedback.textContent=msg;feedback.className=type;feedback.hidden=false;return;
+  }
   t.textContent = msg;
   t.className = 'toast show' + (type ? ' ' + type : '');
-  setTimeout(() => t.className = 'toast', 3000);
+  toastTimer=setTimeout(() => t.className = 'toast', 3000);
 }
 
 function fmt(n) { return Math.round(n).toLocaleString('en-IN'); }
@@ -4962,38 +5055,24 @@ function openQuickAdd() {
   setTimeout(() => document.getElementById('qa-desc').focus(), 100);
 }
 function closeQuickAdd() {
+  classificationManual.qa=false;
+  const categoryEditor=document.querySelector('#quickAddModal .category-create:not([hidden])');if(categoryEditor)categoryEditor.querySelector('[aria-label="Cancel category"]').click();
   document.getElementById('quickAddModal').classList.add('hidden');
   document.getElementById('qa-desc').value = '';
   document.getElementById('qa-amount').value = '';
 }
-function qaUpdateSub() {
-  const cat = document.getElementById('qa-cat').value;
-  const subs = SUB_CATS[cat] || ['Others'];
-  document.getElementById('qa-subcat').innerHTML = subs.map(s=>`<option>${s}</option>`).join('');
+function qaUpdateSub(preferred='') {
+  const cat=document.getElementById('qa-cat').value,el=document.getElementById('qa-subcat');
+  const old=preferred||el.value;el.innerHTML=(SUB_CATS[cat]||['Other / uncategorised']).map(v=>optionMarkup(v,v,old)).join('');
 }
-function qaSmartRule() {
-  const desc = (document.getElementById('qa-desc')?.value||'').toLowerCase();
-  if (!desc) return;
-  for (const rule of rules) {
-    const kws = rule.keywords.split(',').map(k=>k.trim().toLowerCase());
-    if (kws.some(k=>k&&desc.includes(k))) {
-      document.getElementById('qa-cat').value = rule.category;
-      qaUpdateSub();
-      const subEl = document.getElementById('qa-subcat');
-      if (subEl && rule.subcat) {
-        const opts = Array.from(subEl.options).map(o=>o.value);
-        if (opts.includes(rule.subcat)) subEl.value = rule.subcat;
-      }
-      break;
-    }
-  }
-}
+function qaSmartRule(){suggestClassification('qa');}
 function submitQuickAdd() {
+  if(document.querySelector('#quickAddModal .category-create:not([hidden])')){showToast('Save or cancel the new category first.','error');return;}
   const desc = document.getElementById('qa-desc').value.trim();
   const amount = parseFloat(document.getElementById('qa-amount').value);
   const date = document.getElementById('qa-date').value;
   if (!desc) { showToast('Enter a description', 'error'); return; }
-  if (isNaN(amount)||amount<=0) { showToast('Enter a valid amount', 'error'); return; }
+  if (!Number.isFinite(amount)||amount<=0) { showToast('Enter a valid amount', 'error'); return; }
   if (!date) { showToast('Select a date', 'error'); return; }
   const month = MONTHS_ORDER[new Date(date).getMonth()];
   const entry = migrateEntry({
@@ -5058,7 +5137,7 @@ function toggleSplitPanel() {
   const btn = document.getElementById('splitToggleBtn');
   const showing = p.style.display !== 'none';
   p.style.display = showing ? 'none' : '';
-  btn.textContent = showing ? '+ Split' : '− Split';
+  btn.textContent = showing ? '+' : '−';btn.setAttribute('aria-expanded',String(!showing));btn.setAttribute('aria-label',showing?'Open split expense':'Close split expense');btn.title=btn.getAttribute('aria-label');
   if (!showing && document.getElementById('splitRows').children.length === 0) addSplitRow();
 }
 function addSplitRow() {
@@ -5069,11 +5148,17 @@ function addSplitRow() {
   row.id = 'split-row-' + splitRowCount;
   row.innerHTML = `
     <input type="text" placeholder="Description" class="form-group input" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:0.85rem;outline:none" id="split-desc-${splitRowCount}">
-    <select style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:0.82rem;outline:none" id="split-cat-${splitRowCount}">${cats}</select>
+    <select style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:0.82rem;outline:none" id="split-cat-${splitRowCount}" class="split-category" aria-label="Split category">${cats}</select>
+    <div class="split-sub-wrap"><select id="split-sub-${splitRowCount}" class="split-subcategory" aria-label="Split expense category"></select></div>
     <input type="number" placeholder="₹ Amount" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:0.85rem;outline:none" id="split-amt-${splitRowCount}" oninput="updateSplitTotal()">
-    <button style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px" onclick="this.closest('.split-row').remove(); updateSplitTotal()">✕</button>
+    <button style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px" aria-label="Remove split line" title="Remove split line" onclick="this.closest('.split-row').remove(); updateSplitTotal()">✕</button>
   `;
   document.getElementById('splitRows').appendChild(row);
+  const group=row.querySelector('.split-category'),sub=row.querySelector('.split-subcategory');
+  group.value=document.getElementById('inp-cat').value;
+  const refresh=preferred=>{sub.innerHTML=(SUB_CATS[group.value]||['Other / uncategorised']).map(v=>optionMarkup(v,v,preferred)).join('');};
+  refresh(document.getElementById('inp-subcat').value);group.addEventListener('change',()=>refresh(''));
+  installCategoryCreate('split',group.id,sub.id);
   updateSplitTotal();
 }
 function updateSplitTotal() {
@@ -5105,7 +5190,7 @@ function collectSplitEntries(baseEntry) {
     const amt = parseFloat(amtEl?.value||0)||0;
     if (amt <= 0) return;
     const cat = catEl?.value || baseEntry.Category;
-    const subCat = (SUB_CATS[cat]||['Others'])[0];
+    const subCat = r.querySelector('.split-subcategory')?.value || (SUB_CATS[cat]||['Others'])[0];
     splits.push(migrateEntry({
       ...baseEntry,
       id: 'e_split_' + Date.now() + '_' + i,
@@ -6074,6 +6159,7 @@ window.addEventListener('DOMContentLoaded', () => {
   updateSubCats();
   updateRecSubCats();
   qaUpdateSub();
+  ['inp','qa','rec'].forEach(key=>installCategoryCreate(key));
   populateMonthDropdowns();
   populateIncomeMonthDropdown();
   populateAccountDropdowns();
@@ -6091,13 +6177,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'n' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') {
       openQuickAdd();
     }
-    if (e.key === 'Escape') {
-      closeQuickAdd();
-      document.getElementById('trashModal').classList.add('hidden');
-      document.getElementById('editModal').classList.add('hidden');
-      document.getElementById('goalDetailModal').classList.add('hidden');
-      document.getElementById('changePwModal').classList.add('hidden');
-    }
+    if (e.key === 'Escape') { window.suiteBack(); }
   });
 });
 </script>
@@ -6159,7 +6239,7 @@ html,body {max-width:100%;margin:0;overflow-x:clip;font-family:system-ui,-apple-
 (function(){
  const valid=new Set(['dashboard','entries','monthly','income','accounts','networth','investments','cashflow','tax','recurring','rules','data','tally','returns','goals','people']);
  const original=window.switchTab;
- window.suiteToggleEntry=function(open){const f=document.getElementById('addEntryForm'),btn=document.getElementById('newEntryToggle');const next=typeof open==='boolean'?open:f.hidden;f.hidden=!next;btn.setAttribute('aria-expanded',String(next));btn.textContent=next?'Close':'＋ Add';if(next) f.scrollIntoView({block:'start'});return next;};
+ window.suiteToggleEntry=function(open){const f=document.getElementById('addEntryForm'),btn=document.getElementById('newEntryToggle');const next=typeof open==='boolean'?open:f.hidden;f.hidden=!next;btn.setAttribute('aria-expanded',String(next));btn.textContent=next?'×':'＋';btn.setAttribute('aria-label',next?'Close transaction form':'Add transaction');btn.title=next?'Close transaction form':'Add transaction';if(next) f.scrollIntoView({block:'start'});return next;};
  window.suiteNewTransaction=function(){window.switchTab('entries');window.suiteToggleEntry(true);};
  const addOriginal=window.addEntry;
  window.addEntry=function(){const old=entries.length;addOriginal();if(entries.length>old){window.suiteToggleEntry(false);window.scrollTo(0,0);}};
@@ -6178,13 +6258,25 @@ html,body {max-width:100%;margin:0;overflow-x:clip;font-family:system-ui,-apple-
  const unavailable=()=>showToast('This feature is not available in this private Android build.','warn');
  window.exportCSV=unavailable;window.exportExcel=unavailable;window.exportJSON=unavailable;
  window.suiteBack=function(){
-   const open=[...document.querySelectorAll('.modal-overlay:not(.hidden),.quick-modal-overlay:not(.hidden)')].filter(e=>getComputedStyle(e).display!=='none'&&e.id!=='changePwModal');
-   if(open.length){open[open.length-1].classList.add('hidden');return true;}
+   const editor=[...document.querySelectorAll('.category-create:not([hidden])')].find(el=>el.getClientRects().length);if(editor){editor.querySelector('[aria-label="Cancel category"]').click();return true;}
+   const open=[...document.querySelectorAll('.modal-overlay:not(.hidden),.quick-modal-overlay:not(.hidden),.goal-detail-modal:not(.hidden)')].filter(e=>getComputedStyle(e).display!=='none'&&e.id!=='changePwModal');
+   if(open.length){const top=open[open.length-1];if(top.id==='editModal')closeEditModal();else if(top.id==='quickAddModal')closeQuickAdd();else top.classList.add('hidden');return true;}
    if(document.querySelector('.panel.active')?.id==='panel-entries'&&!document.getElementById('addEntryForm').hidden){window.suiteToggleEntry(false);window.scrollTo(0,0);return true;}
    if(document.querySelector('.panel.active')?.id!=='panel-dashboard'){window.switchTab('dashboard');return true;}
    return false;
  };
 })();
 </script>
+<style id="phase41-detail-polish">
+.icon-action{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:48px;min-height:48px;width:48px;height:48px;border:1px solid var(--border);border-radius:13px;background:var(--surface2);color:var(--accent);font-size:25px;line-height:1;cursor:pointer;padding:0}.icon-action:disabled{opacity:.45;cursor:default}.icon-action:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.category-select-row{display:flex;align-items:center;gap:8px;min-width:0;width:100%}.category-select-row select,.category-select-row input{flex:1;min-width:0;width:100%;min-height:48px}.category-create{margin-top:8px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;min-width:0}.category-feedback{font-size:13px;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}.category-confirm{background:var(--accent);color:var(--bg)}
+#newEntryToggle{width:48px;height:48px;flex:none;font-size:27px;line-height:1;padding:0;border-radius:14px}.form-group label{font-size:12px;line-height:1.4;letter-spacing:.04em}.form-group input,.form-group select,.form-group textarea{min-height:48px;line-height:1.4}.form-group select{text-overflow:ellipsis}.form-group .select-option-search{min-height:44px;font-size:14px}.toast{pointer-events:none}.toast a{pointer-events:auto}
+#editModal{padding:16px;overflow:hidden;overscroll-behavior:contain}#editModal .modal{display:flex;flex-direction:column;width:min(100%,740px);max-width:100%;height:min(760px,calc(100dvh - 32px));max-height:calc(100dvh - 32px);min-height:0;overflow:hidden;padding:0;border-radius:20px;gap:0}#editModal .edit-toolbar{flex:none;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);gap:12px}#editModal h2{font:650 20px system-ui,sans-serif;margin:0;color:var(--text)}.edit-scroll{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px;scroll-padding:12px}#editFormFields{display:grid;grid-template-columns:minmax(0,1fr);gap:15px}#editFormFields .form-group{min-width:0}#edit-amount{font-size:26px;font-weight:700;min-height:60px}#editModal .edit-footer{flex:none;display:flex;justify-content:stretch;margin:0;border-top:1px solid var(--border);padding:12px 16px;gap:10px;background:var(--surface)}#editModal .edit-footer .btn{min-height:48px;font-size:15px}#editModal .edit-footer .btn-primary{flex:1}.edit-advanced{border:1px solid var(--border);border-radius:14px;min-width:0}.edit-advanced>summary{padding:14px;font-size:14px;min-height:48px;cursor:pointer}.edit-advanced>.form-grid{padding:0 12px 12px;grid-template-columns:minmax(0,1fr);gap:12px}
+#trashModal .modal,.quick-modal,.goal-detail-box{width:min(100%,600px);max-width:100%;max-height:calc(100dvh - 24px);padding:16px;overflow:auto;overscroll-behavior:contain}.goal-detail-modal{padding:12px}.trash-item{flex-wrap:wrap}.trash-item-info{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}.trash-list{max-height:none}.quick-modal h2 button{min-width:48px;min-height:48px}.split-row{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px;background:var(--surface);padding:10px;border-radius:12px}.split-row>input,.split-row>.split-category,.split-row>.split-sub-wrap{grid-column:1/-1;min-width:0;width:100%;font-size:16px!important;min-height:48px}.split-row>button{grid-column:2;min-width:48px;min-height:48px}.split-sub-wrap select{background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px;font-size:16px}.split-sub-wrap .category-create input{background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px;font-size:16px}.pagination .page-btn{min-width:44px;min-height:44px}
+@media(max-width:600px){#editModal{padding:0}#editModal .modal{width:100%;height:100%;max-height:100%;border-radius:0;border:0}.edit-scroll{padding:14px}#editModal .edit-toolbar,#editModal .edit-footer{padding:10px 14px}#editModal .edit-footer{padding-bottom:max(10px,env(safe-area-inset-bottom))}.goal-detail-box{padding:14px}.category-create .category-select-row{flex-wrap:wrap}.category-create .category-select-row input{flex-basis:100%}}
+@media(max-height:450px){#editModal .edit-toolbar,#editModal .edit-footer{padding:4px 10px}#editModal .edit-toolbar .icon-action{width:44px;height:44px;min-width:44px;min-height:44px}.edit-scroll{padding:10px}}
+@media(min-width:601px){#editFormFields{grid-template-columns:repeat(2,minmax(0,1fr))}#editFormFields>.form-group:has(#edit-amount),#editFormFields>.form-group:has(#edit-desc),.edit-advanced{grid-column:1/-1}.edit-advanced>.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#editFeedback{flex:none;padding:8px 14px;background:var(--surface2);color:var(--accent);font-size:13px;line-height:1.4;overflow-wrap:anywhere}#editFeedback.error{color:var(--accent2)}
+body:has(#panel-entries.active #addEntryForm:not([hidden])) .toast{top:12px;bottom:auto;max-width:calc(100% - 24px)}#splitToggleBtn,#panel-rules button[onclick="addRule()"]{min-width:48px;min-height:48px;font-size:24px;line-height:1;padding:0;border-radius:12px}#editFormFields .form-group select,#editFormFields .form-group input{font-size:16px}#editFormFields #edit-amount{font-size:26px}
+</style>
 </body>
 </html>

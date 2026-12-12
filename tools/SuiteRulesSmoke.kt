@@ -37,5 +37,9 @@ fun main() {
     check(!SuiteNavigation.relock(1000,120999))
     check(SuiteNavigation.relock(1000,121000))
     check(SuiteNavigation.relock(0,200000))
-    println("27 SuiteRules and navigation smoke checks passed")
+    check(SuiteRules.partialMinutes(1)==0)
+    check(SuiteRules.partialMinutes(5)==2)
+    check(SuiteRules.partialMinutes(15)==7)
+    check(SuiteRules.partialMinutes(60)==30)
+    println("31 SuiteRules and navigation smoke checks passed")
 }

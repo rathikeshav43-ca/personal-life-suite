@@ -1,3 +1,7 @@
+# Phase 4.1 — interaction reliability
+
+See [PHASE41_README.md](PHASE41_README.md) for this update, test evidence and outstanding device checks.
+
 # Personal Life Suite — complete Phase 4 private preview (16.0-dev)
 
 This is a complete replacement source tree, not a patch. It includes Phase 1, Phase 2, Hotfix 01 the Phase 3 feature work and the Phase 4 mobile-navigation redesign. No new application IDs were introduced. The legacy flavor and server sources are retained, but the old legacy/Firebase workflows are archived under `docs/legacy-workflows/` rather than active in GitHub Actions.

@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       native_ui:
-        description: Run extra Android emulator navigation tests (disposable test data)
+        description: Run extra Android emulator navigation and form tests (disposable test data)
         type: boolean
-        default: false
+        default: true
   push:
     branches: [main]
   pull_request:
@@ -34,6 +34,8 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Test finance interaction and browser storage
         run: python tools/finance-ui-test.py --screenshots ui-test-results
+      - name: Test finance form details and selection persistence
+        run: python tools/finance-detail-test.py --screenshots ui-test-results/details
       - name: Save finance browser test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -107,7 +109,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Run native navigation instrumentation smoke test
+      - name: Run native navigation and form selection instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

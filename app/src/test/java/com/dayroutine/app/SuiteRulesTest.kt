@@ -25,6 +25,12 @@ class SuiteRulesTest {
         assertNull(SuiteRules.adherence(listOf(0),listOf(30)))
         assertEquals(0,SuiteRules.adherence(listOf(60),listOf(-10)))
     }
+    @Test fun partialPresetCannotExceedShortRoutine() {
+        assertEquals(0,SuiteRules.partialMinutes(1))
+        assertEquals(2,SuiteRules.partialMinutes(5))
+        assertEquals(7,SuiteRules.partialMinutes(15))
+        assertEquals(30,SuiteRules.partialMinutes(60))
+    }
     @Test fun spreadsheetEscaping() {
         assertEquals("\"a,\"\"b\"\"\"",SuiteRules.csvCell("a,\"b\""))
         assertEquals("\"'=1+1\"",SuiteRules.csvCell("=1+1"))

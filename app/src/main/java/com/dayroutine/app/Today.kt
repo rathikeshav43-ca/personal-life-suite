@@ -6,6 +6,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -505,7 +507,7 @@ private fun BottomActions(sel: LocalDate, info: Repo.DayInfo) {
 fun ActivitySheet(sel: LocalDate, id: String, prefill: Pair<String, String>?, onClose: () -> Unit) {
     val p = LocalPal.current
     val ctx = LocalContext.current
-    val existing = remember(id) { if (id.isEmpty()) null else Repo.dayInfo(sel).items.objs().firstOrNull { it.str("id") == id }?.let { Act(it) } }
+    val existing = remember(sel,id) { if (id.isEmpty()) null else Repo.dayInfo(sel).items.objs().firstOrNull { it.str("id") == id }?.let { Act(it) } }
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var catK by remember { mutableStateOf(existing?.cat ?: "buffer") }
     var catTouched by remember { mutableStateOf(existing?.o?.has("cat") == true) }
@@ -543,8 +545,8 @@ fun ActivitySheet(sel: LocalDate, id: String, prefill: Pair<String, String>?, on
                     Text("${c.emoji} ${c.name}", color = p.tx, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (on) c.color.copy(alpha = 0.18f) else p.sf)
                             .border(1.5.dp, if (on) c.color else p.line, RoundedCornerShape(12.dp))
-                            .clickable { catK = c.key; catTouched = true; if (!trackTouched) track = c.key in TRACK_DEF }
-                            .padding(horizontal = 12.dp, vertical = 9.dp))
+                            .selectable(selected = on, role = Role.RadioButton, onClick = { catK = c.key; catTouched = true; if (!trackTouched) track = c.key in TRACK_DEF })
+                            .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 13.dp))
                 }
             }
             Row {
@@ -589,8 +591,8 @@ fun ActivitySheet(sel: LocalDate, id: String, prefill: Pair<String, String>?, on
 fun LogSheet(sel: LocalDate, id: String, onClose: () -> Unit) {
     val p = LocalPal.current
     val ctx = LocalContext.current
-    val a = remember(id) { Repo.acts(sel).firstOrNull { it.id == id } }
-    val e = remember(id) { Track.entry(sel, id) }
+    val a = remember(sel,id) { Repo.acts(sel).firstOrNull { it.id == id } }
+    val e = remember(sel,id) { Track.entry(sel, id) }
     if (a == null && e == null) { LaunchedEffect(Unit) { onClose() }; return }
     val name = a?.name ?: e?.str("name").orEmpty()
     val ps = a?.start ?: e?.str("ps").orEmpty()
@@ -615,7 +617,7 @@ fun LogSheet(sel: LocalDate, id: String, onClose: () -> Unit) {
             Seg(listOf("done" to "✓ Done", "partial" to "½ Partly", "skipped" to "✗ Skipped"), status) { k ->
                 status = k
                 if (k == "done" && mins < planned) { mins = planned; s = ps; en = pe }
-                if (k == "partial" && mins >= planned) setMins(maxOf(15, Math.round(planned / 2f / 15f) * 15)).also { status = "partial" }
+                if (k == "partial" && mins >= planned) { setMins(SuiteRules.partialMinutes(planned)); status = "partial" }
             }
             if (status != "skipped") {
                 Row {
@@ -628,7 +630,7 @@ fun LogSheet(sel: LocalDate, id: String, onClose: () -> Unit) {
                     listOf(15, 30, 45, 60, 90, 120, planned).distinct().filter { it in 1..maxOf(planned * 2, 60) }.sorted().forEach { m ->
                         Text(hm(m), color = p.mu, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clip(RoundedCornerShape(10.dp)).border(1.dp, p.line, RoundedCornerShape(10.dp))
-                                .clickable { setMins(m) }.padding(horizontal = 11.dp, vertical = 6.dp))
+                                .selectable(selected = mins == m, role = Role.RadioButton, onClick = { setMins(m) }).heightIn(min = 48.dp).background(if (mins == m) p.acT else p.sf).padding(horizontal = 11.dp, vertical = 12.dp))
                     }
                 }
             }

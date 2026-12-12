@@ -13,6 +13,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -249,7 +254,7 @@ fun EntryEditor(act: MainActivity, nav: Nav, id: String, onBack: () -> Unit) {
                 val pw = PlaceWeather.label(JSONObject().put("place", place ?: JSONObject.NULL).put("weather", weather ?: JSONObject.NULL))
                 Text(busy.ifEmpty { pw }, color = p.mu, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             }
-            OutlinedTextField(value = title, onValueChange = { title = it }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            OutlinedTextField(value = title, onValueChange = { title = it }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).testTag("journal_title"),
                 placeholder = { Text("Title (optional)") })
 
             // ---- text: read view or editor with formatting bar
@@ -349,21 +354,21 @@ fun EntryEditor(act: MainActivity, nav: Nav, id: String, onBack: () -> Unit) {
 
             // ---- mood & energy
             Lab("How did you feel?")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 MOODS.forEachIndexed { i, m ->
                     val on = mood == i + 1
                     Box(Modifier.size(52.dp).clip(CircleShape).background(if (on) MOOD_COL.copy(alpha = 0.2f) else p.sf)
                         .border(if (on) 2.dp else 1.dp, if (on) MOOD_COL else p.line, CircleShape)
-                        .clickable { mood = if (on) 0 else i + 1 }, contentAlignment = Alignment.Center) { Text(m, fontSize = 25.sp) }
+                        .selectable(selected = on, role = Role.RadioButton, onClick = { mood = if (on) 0 else i + 1 }).semantics { contentDescription = listOf("Very low mood","Low mood","Neutral mood","Good mood","Very good mood")[i] }.testTag("journal_mood_${i+1}"), contentAlignment = Alignment.Center) { Text(m, fontSize = 25.sp) }
                 }
             }
             Lab("Energy")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (1..5).forEach { i ->
                     val on = energy >= i
-                    Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp)).background(if (on) ENERGY_COL.copy(alpha = 0.25f + i * 0.12f) else p.sf)
+                    Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(10.dp)).background(if (on) ENERGY_COL.copy(alpha = 0.25f + i * 0.12f) else p.sf)
                         .border(1.dp, if (on) ENERGY_COL else p.line, RoundedCornerShape(10.dp))
-                        .clickable { energy = if (energy == i) 0 else i }, contentAlignment = Alignment.Center) {
+                        .selectable(selected = energy == i, role = Role.RadioButton, onClick = { energy = if (energy == i) 0 else i }).semantics { contentDescription = "Energy $i of 5" }.testTag("journal_energy_$i"), contentAlignment = Alignment.Center) {
                         Text(if (i == 1) "⚡" else "$i", color = p.tx, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }

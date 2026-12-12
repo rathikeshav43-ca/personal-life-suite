@@ -21,6 +21,7 @@ object SuiteRules {
         val credit = planned.indices.sumOf { actual[it].coerceIn(0, planned[it].coerceAtLeast(0)).toLong() }
         return (100.0 * credit / denominator).toInt()
     }
+    fun partialMinutes(planned: Int): Int = if (planned <= 1) 0 else (planned / 2).coerceIn(1, planned - 1)
     fun csvCell(value: String): String {
         // Treat untrusted spreadsheet text as literal, not a formula.
         val safe = if (value.trimStart().firstOrNull() in listOf('=', '+', '-', '@') || value.startsWith('\t') || value.startsWith('\r') || value.startsWith('\n')) "'$value" else value

@@ -7,6 +7,9 @@ import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -147,7 +150,7 @@ fun Seg(options: List<Pair<String, String>>, value: String, onPick: (String) -> 
         options.forEach { (k, label) ->
             val on = k == value
             Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) p.sf else Color.Transparent)
-                .clickable { onPick(k) }.then(Modifier.padding(vertical = 14.dp)), contentAlignment = Alignment.Center) {
+                .selectable(selected = on, role = Role.RadioButton, onClick = { onPick(k) }).heightIn(min = 48.dp).padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
                 Text(label, color = if (on) p.tx else p.mu, fontSize = if (options.size >= 4) 12.sp else 13.sp, fontWeight = FontWeight.SemiBold,
                     maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 4.dp))
             }
@@ -160,7 +163,7 @@ fun Lab(t: String) {
     if (t.isEmpty()) return
     // one line only, so fields placed side by side stay aligned
     Text(t.uppercase(), color = LocalPal.current.mu, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp,
-        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 16.dp, bottom = 7.dp))
+        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 16.dp, bottom = 7.dp))
 }
 
 /** A group of buttons that wraps onto a second line instead of running off the screen. */
@@ -203,7 +206,7 @@ fun TimeField(label: String, value: String, modifier: Modifier = Modifier, onCha
     val ctx = LocalContext.current
     Column(modifier) {
         Lab(label)
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.bg).border(1.dp, p.line, RoundedCornerShape(12.dp))
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(p.bg).border(1.dp, p.line, RoundedCornerShape(12.dp))
             .clickable {
                 val m = tm(value)
                 TimePickerDialog(ctx, { _, h, mi -> onChange(hhmm(h * 60 + mi)) }, m / 60, m % 60, true).show()

@@ -1,0 +1,144 @@
+PASS 320: smart rule suggests fuel
+PASS 320: #inp-cat selected Wants_Lifestyle
+PASS 320: #inp-subcat selected Hobbies & recreation
+PASS 320: manual classification survives narration edits
+PASS 320: new category selected immediately (inp)
+PASS 320: new category not overwritten
+PASS 320: saved entry has selected values
+PASS 320: editor opened
+PASS 320: full-sized edit form with reachable footer
+PASS 320: saved category reopens correctly
+PASS 320: #edit-cat selected Needs
+PASS 320: #edit-subcat selected Medicines
+PASS 320: edit updates stored fields
+PASS 320: ledger displays updated classification
+PASS 320: dashboard reflects changed category
+PASS 320: editor opened
+PASS 320: new category selected immediately (edit)
+PASS 320: create during edit and save
+PASS 320: editor opened
+PASS 320: #edit-subcat selected Electricity
+PASS 320: cancel preserves record
+PASS 320: editor opened
+PASS 320: invalid edit stays open and preserves original
+PASS 320: stale validation feedback clears when corrected
+PASS 320: editor fits shortened viewport
+PASS 320: #inp-cat selected Needs
+PASS 320: category reusable in new entry
+PASS 320: saved classification reloads (simulated storage)
+PASS 320: editor opened
+PASS 320: category restored to edit selector
+PASS 320: #inp-cat selected Needs
+PASS 320: independent category catalogue survives reload
+PASS 320: no uncaught JS errors []
+PASS 360: smart rule suggests fuel
+PASS 360: #inp-cat selected Wants_Lifestyle
+PASS 360: #inp-subcat selected Hobbies & recreation
+PASS 360: manual classification survives narration edits
+PASS 360: new category selected immediately (inp)
+PASS 360: new category not overwritten
+PASS 360: saved entry has selected values
+PASS 360: editor opened
+PASS 360: full-sized edit form with reachable footer
+PASS 360: saved category reopens correctly
+PASS 360: #edit-cat selected Needs
+PASS 360: #edit-subcat selected Medicines
+PASS 360: edit updates stored fields
+PASS 360: ledger displays updated classification
+PASS 360: dashboard reflects changed category
+PASS 360: editor opened
+PASS 360: new category selected immediately (edit)
+PASS 360: create during edit and save
+PASS 360: editor opened
+PASS 360: #edit-subcat selected Electricity
+PASS 360: cancel preserves record
+PASS 360: editor opened
+PASS 360: invalid edit stays open and preserves original
+PASS 360: stale validation feedback clears when corrected
+PASS 360: editor fits shortened viewport
+PASS 360: #inp-cat selected Needs
+PASS 360: category reusable in new entry
+PASS blank category rejected
+PASS 360: new category selected immediately (inp)
+PASS duplicate category reuses existing option
+PASS 360: saved classification reloads (simulated storage)
+PASS 360: editor opened
+PASS 360: category restored to edit selector
+PASS 360: #inp-cat selected Needs
+PASS 360: independent category catalogue survives reload
+PASS 360: #split-cat-1 selected Needs
+PASS 360: new category selected immediately (split)
+PASS split uses custom category and saves total
+PASS 360: #rec-cat selected Needs
+PASS 360: new category selected immediately (rec)
+PASS recurring entry stores custom category
+PASS recurring card displays stored subcategory
+PASS rule uses reusable category
+PASS saved rule populates custom category
+PASS 360: no uncaught JS errors []
+PASS 412: smart rule suggests fuel
+PASS 412: #inp-cat selected Wants_Lifestyle
+PASS 412: #inp-subcat selected Hobbies & recreation
+PASS 412: manual classification survives narration edits
+PASS 412: new category selected immediately (inp)
+PASS 412: new category not overwritten
+PASS 412: saved entry has selected values
+PASS 412: editor opened
+PASS 412: full-sized edit form with reachable footer
+PASS 412: saved category reopens correctly
+PASS 412: #edit-cat selected Needs
+PASS 412: #edit-subcat selected Medicines
+PASS 412: edit updates stored fields
+PASS 412: ledger displays updated classification
+PASS 412: dashboard reflects changed category
+PASS 412: editor opened
+PASS 412: new category selected immediately (edit)
+PASS 412: create during edit and save
+PASS 412: editor opened
+PASS 412: #edit-subcat selected Electricity
+PASS 412: cancel preserves record
+PASS 412: editor opened
+PASS 412: invalid edit stays open and preserves original
+PASS 412: stale validation feedback clears when corrected
+PASS 412: editor fits shortened viewport
+PASS 412: #inp-cat selected Needs
+PASS 412: category reusable in new entry
+PASS 412: saved classification reloads (simulated storage)
+PASS 412: editor opened
+PASS 412: category restored to edit selector
+PASS 412: #inp-cat selected Needs
+PASS 412: independent category catalogue survives reload
+PASS 412: no uncaught JS errors []
+PASS 768: smart rule suggests fuel
+PASS 768: #inp-cat selected Wants_Lifestyle
+PASS 768: #inp-subcat selected Hobbies & recreation
+PASS 768: manual classification survives narration edits
+PASS 768: new category selected immediately (inp)
+PASS 768: new category not overwritten
+PASS 768: saved entry has selected values
+PASS 768: editor opened
+PASS 768: full-sized edit form with reachable footer
+PASS 768: saved category reopens correctly
+PASS 768: #edit-cat selected Needs
+PASS 768: #edit-subcat selected Medicines
+PASS 768: edit updates stored fields
+PASS 768: ledger displays updated classification
+PASS 768: dashboard reflects changed category
+PASS 768: editor opened
+PASS 768: new category selected immediately (edit)
+PASS 768: create during edit and save
+PASS 768: editor opened
+PASS 768: #edit-subcat selected Electricity
+PASS 768: cancel preserves record
+PASS 768: editor opened
+PASS 768: invalid edit stays open and preserves original
+PASS 768: stale validation feedback clears when corrected
+PASS 768: editor fits shortened viewport
+PASS 768: #inp-cat selected Needs
+PASS 768: category reusable in new entry
+PASS 768: saved classification reloads (simulated storage)
+PASS 768: editor opened
+PASS 768: category restored to edit selector
+PASS 768: #inp-cat selected Needs
+PASS 768: independent category catalogue survives reload
+PASS 768: no uncaught JS errors []
