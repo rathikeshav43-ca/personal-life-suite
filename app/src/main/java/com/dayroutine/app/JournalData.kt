@@ -276,6 +276,12 @@ object Journal {
 /** Fingerprint / face / screen-lock gate for the journal. Re-locks after 2 minutes in the background. */
 object Lock {
     val unlocked = mutableStateOf(false)
+    private var backgroundAt: Long? = null
+    fun onBackground(now: Long) { backgroundAt = now }
+    fun onForeground(now: Long) {
+        if (SuiteNavigation.relock(backgroundAt, now)) unlocked.value = false
+        backgroundAt = null
+    }
     private val AUTH = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
     fun available(c: Context) = BiometricManager.from(c).canAuthenticate(AUTH) == BiometricManager.BIOMETRIC_SUCCESS
 

@@ -12,13 +12,26 @@ import android.webkit.ValueCallback
 import android.net.Uri
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONTokener
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalView
@@ -62,74 +75,118 @@ object Suite {
 @Composable
 fun SuiteRoot(act: MainActivity) {
     var consent by remember { mutableStateOf(SuiteConsent.accepted(act)) }
-    if (!consent) { AppTheme(isSystemInDarkTheme()) { ConsentGate(act) { consent = true; act.enableSuiteAfterConsent() } }; return }
     val v = Repo.version.intValue
-    val tabs = Tab.values().filter { tabOn(it) }
-    val nav = remember { Nav().apply { tab = tabs.first() } }
-    val dark = when (remember(v) { Repo.settings().str("theme", "system") }) {
-        "dark" -> true
-        "light" -> false
-        else -> isSystemInDarkTheme()
-    }
+    val nav = remember { Nav().apply { tab = when { Suite.health -> Tab.WORKOUT; Suite.journal -> Tab.JOURNAL; Suite.finance -> Tab.MONEY; else -> Tab.TODAY } } }
+    var financeSection by rememberSaveable { mutableStateOf("dashboard") }
+    val home = when { Suite.health -> Tab.WORKOUT; Suite.journal -> Tab.JOURNAL; Suite.finance -> Tab.MONEY; else -> Tab.TODAY }
+    val dark = when (remember(v) { Repo.settings().str("theme", "system") }) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
     val view = LocalView.current
     SideEffect {
-        WindowCompat.getInsetsController(act.window, view).apply {
-            isAppearanceLightStatusBars = !dark
-            isAppearanceLightNavigationBars = !dark
-        }
-        if (Suite.finance || Suite.health || Suite.journal) {
-            act.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        }
+        WindowCompat.getInsetsController(act.window, view).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
+        if (Suite.finance || Suite.health || Suite.journal) act.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
     val launch = act.launch.value
-    LaunchedEffect(launch) {
-        if (launch != null) {
+    LaunchedEffect(launch, consent) {
+        if (launch != null && consent) {
+            nav.more = null
             handleLaunch(launch, nav)
-            if (nav.tab !in tabs) nav.tab = tabs.first()
+            if (!tabOn(nav.tab)) { nav.tab = home; nav.more = null }
+            if (Suite.health && nav.workoutLog != null) { nav.tab = Tab.MORE; nav.more = "fitness" }
             act.launch.value = null
         }
     }
-    val cur = if (nav.tab in tabs) nav.tab else tabs.first()
-    BackHandler(enabled = cur != tabs.first()) { nav.tab = tabs.first(); nav.more = null }
     AppTheme(dark) {
         val p = LocalPal.current
-        val drawer = rememberDrawerState(DrawerValue.Closed)
-        val scope = rememberCoroutineScope()
-        fun route(tab: Tab, sub: String? = null) { nav.tab = tab; nav.more = sub; scope.launch { drawer.close() } }
-        val links = when {
-            Suite.health -> listOf(Triple("Overview", Tab.WORKOUT, null), Triple("Medicines", Tab.MORE, "medicine"), Triple("Vitals", Tab.MORE, "vitals"))
-            Suite.journal -> listOf(Triple("Journal & memories", Tab.JOURNAL, null), Triple("Reflect on today", Tab.MORE, "journalImport"), Triple("Preferences", Tab.MORE, null))
-            Suite.planner -> listOf(Triple("Today & tracking", Tab.TODAY, null), Triple("Calendar", Tab.CALENDAR, null), Triple("Focus studio", Tab.MORE, "focus"), Triple("Habits", Tab.MORE, "habits"), Triple("Routine templates", Tab.MORE, "sched"), Triple("Insights", Tab.MORE, "rep"))
-            else -> listOf(Triple("Finance dashboard", Tab.MONEY, null), Triple("Original ledger (test only)", Tab.MORE, "legacyMoney"))
+        if (!consent) {
+            Scaffold(containerColor=p.bg) { pad -> Box(Modifier.padding(pad).fillMaxSize()) { ConsentGate(act) { consent = true; act.enableSuiteAfterConsent() } } }
+            return@AppTheme
         }
-        ModalNavigationDrawer(drawerState = drawer, drawerContent = {
-            ModalDrawerSheet(drawerContainerColor = p.sf) {
-                Column(Modifier.padding(20.dp)) {
-                    Text(Suite.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = p.ac)
-                    Text("Your personal space", color = p.mu)
-                }
-                HorizontalDivider()
-                links.forEach { (label, tab, sub) -> NavigationDrawerItem(label = { Text(label) }, selected = cur == tab && nav.more == sub,
-                    onClick = { route(tab, sub) }, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) }
-                NavigationDrawerItem(label = { Text("Settings & appearance") }, selected = cur == Tab.MORE && nav.more == null,
-                    onClick = { route(Tab.MORE) }, modifier = Modifier.padding(horizontal = 12.dp))
+        // One process-level device-authenticated session, never a screen-local flag.
+        if ((Suite.finance || (Suite.journal && Journal.lockEnabled)) && !Lock.unlocked.value) {
+            Scaffold(containerColor=p.bg) { pad -> Column(Modifier.padding(pad).fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()), verticalArrangement=Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment=Alignment.CenterHorizontally) {
+                Icon(Ico.lock, null, tint=p.ac, modifier=Modifier.size(48.dp))
+                Text(Suite.title, style=MaterialTheme.typography.headlineMedium)
+                Text("Unlock with your device screen lock. Your session stays unlocked during navigation and locks after two minutes away or when you lock it manually.", color=p.mu)
+                Button(onClick={Lock.prompt(act,if(Suite.finance)"Unlock Finance" else "Unlock journal")},modifier=Modifier.fillMaxWidth().testTag("finance_unlock")){Text("Unlock")}
+            } }
+            return@AppTheme
+        }
+        var sheet by remember { mutableStateOf<String?>(null) }
+        fun goHome() { nav.tab = home; nav.more = null; nav.journalView="entries"; nav.journalEntry=null; if(Suite.finance) financeSection="dashboard" }
+        fun route(tab: Tab, sub: String? = null) { nav.tab = tab; nav.more = sub; sheet=null }
+        val links = when {
+            Suite.health -> listOf(Triple("Overview", Tab.WORKOUT, null), Triple("Fitness & nutrition", Tab.MORE,"fitness"), Triple("Medicine log", Tab.MORE,"medicine"), Triple("Medicine schedules & stock",Tab.MORE,"medicineSchedule"), Triple("Vital measurements",Tab.MORE,"vitals"), Triple("Hydration",Tab.MORE,"hydration"), Triple("Sleep diary",Tab.MORE,"sleep"), Triple("Symptoms",Tab.MORE,"symptoms"), Triple("Appointments",Tab.MORE,"appointments"), Triple("Medical records",Tab.MORE,"medicalRecords"))
+            Suite.journal -> listOf(Triple("Journal",Tab.JOURNAL,null),Triple("Import daily activity",Tab.MORE,"journalImport"))
+            Suite.planner -> listOf(Triple("Today & tracking",Tab.TODAY,null),Triple("Calendar",Tab.CALENDAR,null),Triple("Focus studio",Tab.MORE,"focus"),Triple("Habits",Tab.MORE,"habits"),Triple("Routine templates",Tab.MORE,"sched"),Triple("Insights",Tab.MORE,"rep"),Triple("Alarm settings",Tab.MORE,"settings"))
+            else -> emptyList()
+        }
+        val cur = if (tabOn(nav.tab)) nav.tab else home
+        val sub = if(cur==Tab.MORE) nav.more else null
+        val title = when { Suite.finance && cur==Tab.MONEY -> SuiteNavigation.financeLabel(financeSection); Suite.journal && cur==Tab.JOURNAL -> when(nav.journalView){"calendar"->"Journal calendar";"photos"->"Memories";"tags"->"Tags";else->"Journal"}; cur==Tab.MORE -> links.firstOrNull { it.third==sub && sub!=null }?.first ?: if(sub=="legal") "Terms & privacy" else "Settings"; else -> links.firstOrNull { it.second==cur }?.first ?: Suite.title }
+        val active = when {
+            Suite.finance -> if(cur==Tab.MONEY) SuiteNavigation.financeGroup(financeSection) else "Tools"
+            Suite.health -> when(sub){"fitness"->"Fitness";"medicine","medicineSchedule"->"Medicines";"vitals","hydration","sleep","symptoms"->"Vitals";else->if(cur==home)"Home" else "More"}
+            Suite.journal -> if(cur==Tab.JOURNAL) when(nav.journalView){"calendar"->"Calendar";"photos"->"Memories";"tags"->"More";else->"Journal"} else "More"
+            else -> when(cur){Tab.TODAY->"Today";Tab.CALENDAR->"Calendar";else->if(sub=="focus")"Focus" else "More"}
+        }
+        val items=when {
+            Suite.finance->listOf("Home" to Ico.today,"Transactions" to Ico.money,"Wealth" to Ico.insights,"Reports" to Ico.journal,"Tools" to Ico.more)
+            Suite.health->listOf("Home" to Ico.today,"Fitness" to Ico.workout,"Medicines" to Ico.medicine,"Vitals" to Ico.insights,"More" to Ico.more)
+            Suite.journal->listOf("Journal" to Ico.journal,"Calendar" to Ico.calendar,"Memories" to Ico.image,"More" to Ico.more)
+            else->listOf("Today" to Ico.today,"Calendar" to Ico.calendar,"Focus" to Ico.focus,"More" to Ico.more)
+        }
+        fun journalView(id:String) { nav.journalEntry=null; nav.journalView=id; route(Tab.JOURNAL) }
+        fun pickGroup(group:String) {
+            when {
+                Suite.finance -> if(group=="Home")goHome() else sheet=group
+                Suite.health -> when(group){"Home"->goHome();"Fitness"->route(Tab.MORE,"fitness");else->sheet=group}
+                Suite.journal -> when(group){"Journal"->journalView("entries");"Calendar"->journalView("calendar");"Memories"->journalView("photos");else->sheet=group}
+                else -> when(group){"Today"->route(Tab.TODAY);"Calendar"->route(Tab.CALENDAR);"Focus"->route(Tab.MORE,"focus");else->sheet=group}
             }
-        }) {
-            Scaffold(containerColor = p.bg, topBar = {
-                TopAppBar(title = { Text(Suite.title, fontWeight = FontWeight.SemiBold) },
-                    navigationIcon = { IconButton(onClick = { scope.launch { drawer.open() } }) { Icon(Ico.menu, "Open navigation") } },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = p.sf, titleContentColor = p.tx, navigationIconContentColor = p.ac))
-            }, bottomBar = { if (!Suite.finance || cur == Tab.MORE) BottomBar(nav, tabs, cur) }) { pad ->
-                Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                    Box(Modifier.widthIn(max = if (Suite.finance) 1200.dp else 760.dp).fillMaxSize()) {
-                        when (cur) {
-                            Tab.TODAY -> if (Suite.planner) PlannerToday(act, nav) else TodayScreen(act, nav)
-                            Tab.CALENDAR -> CalendarScreen(act, nav)
-                            Tab.JOURNAL -> JournalScreen(act, nav)
-                            Tab.WORKOUT -> if (Suite.health) HealthHome(act, nav) else WorkoutScreen(act, nav)
-                            Tab.MONEY -> if (Suite.finance) FinancePreview(act) else MoneyScreen(act, nav)
-                            Tab.MORE -> SuiteMore(act, nav, dark)
+        }
+        val editor=Suite.journal && cur==Tab.JOURNAL && nav.journalEntry!=null
+        val journalLocked=Suite.journal && Journal.lockEnabled && !Lock.unlocked.value
+        BackHandler(enabled=sheet!=null || cur!=home || (Suite.journal && nav.journalView!="entries" && !editor)) {
+            if(sheet!=null)sheet=null else goHome()
+        }
+        Scaffold(containerColor=p.bg, topBar={
+            if(!editor) TopAppBar(title={Text(title,fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis)},colors=TopAppBarDefaults.topAppBarColors(containerColor=p.sf,titleContentColor=p.tx))
+        }, bottomBar={
+            if(!editor && !journalLocked && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)==0) SuiteDock(items,active,::pickGroup)
+        }) { pad -> Box(Modifier.padding(pad).consumeWindowInsets(pad).imePadding().fillMaxSize(),contentAlignment=Alignment.TopCenter) {
+            Box(Modifier.widthIn(max=if(Suite.finance)1200.dp else 760.dp).fillMaxSize()) {
+                when(cur) {
+                    Tab.TODAY -> PlannerToday(act,nav)
+                    Tab.CALENDAR -> CalendarScreen(act,nav)
+                    Tab.JOURNAL -> JournalScreen(act,nav)
+                    Tab.WORKOUT -> HealthOverview { page -> route(Tab.MORE,when(page){"train"->"fitness";"meds"->"medicine";else->page}) }
+                    Tab.MONEY -> FinancePreview(act,financeSection,sheet!=null){id->if(SuiteNavigation.financeValid(id))financeSection=id}
+                    Tab.MORE -> key(sub,dark) { SuiteMore(act,nav,dark,goHome={goHome()}) }
+                }
+            }
+        } }
+        sheet?.let { group ->
+            ModalBottomSheet(onDismissRequest={sheet=null},sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),containerColor=p.sf) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                    Text(group,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold,modifier=Modifier.padding(bottom=8.dp))
+                    if(Suite.finance) SuiteNavigation.financeGroups.firstOrNull{it.first==group}?.second?.forEach { (id,label) ->
+                        SuiteMenuRow(label,cur==Tab.MONEY && financeSection==id,"finance_$id"){financeSection=id;route(Tab.MONEY)}
+                    } else {
+                        val choices=when {
+                            Suite.health && group=="Medicines" -> setOf("medicine","medicineSchedule")
+                            Suite.health && group=="Vitals" -> setOf("vitals","hydration","sleep","symptoms")
+                            Suite.health -> setOf("appointments","medicalRecords")
+                            Suite.journal -> setOf("journalImport")
+                            else -> setOf("habits","sched","rep","settings")
                         }
+                        links.filter{it.third in choices}.forEach { (label,tab,page) -> SuiteMenuRow(label,cur==tab && sub==page,"route_$page"){route(tab,page)} }
+                        if(Suite.journal) SuiteMenuRow("Tags",nav.journalView=="tags","journal_tags"){journalView("tags")}
+                    }
+                    if(group=="More" || group=="Tools") {
+                        HorizontalDivider(Modifier.padding(vertical=8.dp))
+                        SuiteMenuRow("Settings & appearance",cur==Tab.MORE && sub==null,"route_preferences"){route(Tab.MORE)}
+                        SuiteMenuRow("Terms & privacy",sub=="legal","route_legal"){route(Tab.MORE,"legal")}
+                        if(Suite.finance) SuiteMenuRow("Lock finance",false,"finance_lock"){sheet=null;Lock.unlocked.value=false}
                     }
                 }
             }
@@ -137,88 +194,111 @@ fun SuiteRoot(act: MainActivity) {
     }
 }
 
-@Composable
-private fun SuiteMore(act: MainActivity, nav: Nav, dark: Boolean) {
-    val p = LocalPal.current
-    val page = nav.more
-    if (page != null && page in setOf("habits", "rep", "sched", "settings", "medicine", "financePro", "legacyMoney", "focus", "vitals", "journalImport", "legal")) {
-        Column(Modifier.fillMaxSize()) {
-            TopBar(when (page) {
-                "habits" -> "Habits"
-                "rep" -> "Insights"
-                "sched" -> "Plan"
-                "medicine" -> "Medicine log"
-                "focus" -> "Focus studio"
-                "journalImport" -> "Day reflection"
-                "legal" -> "Terms & privacy"
-                "vitals" -> "Vital measurements"
-                "financePro" -> "Finance Pro preview"
-                "legacyMoney" -> "Original Money module"
-                else -> "Settings"
-            }, onBack = { nav.more = null })
-            BackHandler { nav.more = null }
-            when (page) {
-                "habits" -> HabitsScreen()
-                "medicine" -> MedicineLog()
-                "focus" -> FocusStudio()
-                "journalImport" -> JournalImport(act, nav)
-                "legal" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { Text("Terms of use", style=MaterialTheme.typography.titleLarge); Text(SuiteConsent.terms); Text("Privacy notice", style=MaterialTheme.typography.titleLarge); Text(SuiteConsent.privacy); Text(SuiteConsent.VERSION) }
-                "vitals" -> VitalLog()
-                "financePro" -> FinancePreview(act)
-                "legacyMoney" -> MoneyScreen(act, nav)
-                else -> key(page, dark) {
-                    WebSection(act, "file:///android_asset/index.html?embed=$page", dark) { nav.more = null }
+/** A single, inset-aware icon dock. Labels live in accessibility semantics and screen titles. */
+@Composable private fun SuiteDock(items:List<Pair<String,ImageVector>>,selected:String,onSelect:(String)->Unit) {
+    val p=LocalPal.current
+    Box(Modifier.fillMaxWidth().background(p.bg).navigationBarsPadding().padding(horizontal=12.dp,vertical=6.dp),contentAlignment=Alignment.Center) {
+        Surface(shape=RoundedCornerShape(26.dp),color=p.sf,shadowElevation=4.dp,modifier=Modifier.widthIn(max=440.dp).fillMaxWidth()) {
+            Row(Modifier.padding(horizontal=6.dp,vertical=4.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
+                items.forEach { (label,icon) ->
+                    val on=label==selected
+                    Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(22.dp)).selectable(selected=on,role=Role.Tab,onClick={onSelect(label)}).testTag("dock_$label"),contentAlignment=Alignment.Center) {
+                        Box(Modifier.size(width=48.dp,height=40.dp).clip(RoundedCornerShape(18.dp)).background(if(on)p.acT else p.sf),contentAlignment=Alignment.Center){Icon(icon,label,tint=if(on)p.ac else p.mu,modifier=Modifier.size(24.dp))}
+                    }
                 }
             }
         }
-        return
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(Suite.title, style = MaterialTheme.typography.headlineSmall, color = p.tx)
-        if (Suite.health) {
-            Button(onClick = { nav.more = "medicine" }) { Text("Medicine log") }
-            Text("Manual dose recording. Automated reminders are not yet enabled.", color = p.mu)
-        }
-        if (Suite.finance) {
-            Button(onClick = { nav.more = "legacyMoney" }) { Text("Original Money module (separate ledger)") }
-            Text("The updated finance preview is the main Money tab. Do not enter the same live transactions in both ledgers; migration and reconciliation are pending.", color = p.mu)
-        }
-        if (Suite.planner) {
-            Button(onClick = { nav.more = "focus" }) { Text("Focus studio") }
-            Button(onClick = { nav.more = "sched" }) { Text("Plan & schedules") }
-            Button(onClick = { nav.more = "habits" }) { Text("Habits") }
-            Button(onClick = { nav.more = "rep" }) { Text("Insights") }
-            Button(onClick = { nav.more = "settings" }) { Text("Alarm settings") }
-        }
-        if (Suite.journal) Button(onClick = { nav.more = "journalImport" }) { Text("Import today from planner") }
-        OutlinedButton(onClick = { nav.more = "legal" }) { Text("Terms & privacy") }
-        Text("Appearance", color = p.tx)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("system", "light", "dark").forEach { mode ->
-                OutlinedButton(onClick = { Repo.settings().put("theme", mode); Repo.save(false) }) { Text(mode) }
+}
+
+@Composable private fun SuiteMenuRow(label:String,selected:Boolean,tag:String,action:()->Unit) {
+    val p=LocalPal.current
+    Surface(onClick=action,color=if(selected)p.acT else p.sf,shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth().heightIn(min=52.dp).testTag(tag)) {
+        Row(Modifier.padding(horizontal=14.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically){Text(label,modifier=Modifier.weight(1f),color=if(selected)p.ac else p.tx);Icon(Ico.chev,null,tint=p.mu)}
+    }
+}
+
+@Composable
+private fun SuiteMore(act: MainActivity, nav: Nav, dark: Boolean, goHome: () -> Unit) {
+    val p=LocalPal.current
+    when(nav.more) {
+        "fitness" -> WorkoutScreen(act,nav)
+        "habits" -> HabitsScreen()
+        "medicine" -> MedicineLog()
+        "medicineSchedule" -> MedicineScheduleScreen()
+        "hydration", "sleep", "symptoms", "appointments" -> HealthRecordScreen(nav.more!!)
+        "medicalRecords" -> MedicalRecordsScreen()
+        "focus" -> FocusStudio()
+        "journalImport" -> JournalImport(act,nav)
+        "vitals" -> VitalLog()
+        "legal" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {Text("Terms of use",style=MaterialTheme.typography.titleLarge);Text(SuiteConsent.terms);Text("Privacy notice",style=MaterialTheme.typography.titleLarge);Text(SuiteConsent.privacy);Text(SuiteConsent.VERSION)}
+        "sched","rep","settings" -> WebSection(act,"file:///android_asset/index.html?embed=${nav.more}",dark,goHome)
+        else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            Text("Appearance",style=MaterialTheme.typography.titleLarge)
+            listOf("system","light","dark").forEach { mode ->
+                val selected=Repo.settings().str("theme","system")==mode
+                OutlinedButton(onClick={Repo.settings().put("theme",mode);Repo.save(false)},modifier=Modifier.fillMaxWidth()){Text(if(selected) "✓ $mode" else mode)}
             }
+            if(Suite.finance) Text("Finance uses one active ledger. The earlier native Money module is not exposed to avoid duplicate entry. Financial reports remain a local development preview.",color=p.mu)
+            Text("Development build. Keep original Life Manager and a separate backup; migration and restoration are not yet verified.",color=p.mu)
         }
-        Text("Development build. Data is stored separately in this app. Keep the original Life Manager installed; automatic backup and migration are not yet enabled in these split builds.", color = p.mu)
     }
 }
 
 /** Local preview only. No JavaScript bridge and no remote resources. Device authentication is required. */
 @Composable
-private fun FinancePreview(act: MainActivity) {
+private fun FinancePreview(act: MainActivity, section: String, drawerOpen: Boolean, onSection: (String) -> Unit) {
     val p = LocalPal.current
-    var unlocked by remember { mutableStateOf(false) }
-    // use a distinct authentication gate, even if the native Money tab was already unlocked
-    if (!unlocked || !Lock.unlocked.value) {
-        Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Unlock Finance Pro", color = p.tx)
-            Text("Set a device screen lock if you have not already done so. This is an isolated local preview, not an encrypted financial vault.", color = p.mu)
-            Button(onClick = { Lock.prompt(act, "Unlock Finance Pro") { unlocked = true } }) { Text("Unlock") }
+    var pendingCsv by remember { mutableStateOf<String?>(null) }
+    var pendingSnapshot by remember { mutableStateOf<String?>(null) }
+    val exportScope = rememberCoroutineScope()
+    fun writeExport(uri: Uri?, content: String?) {
+        if(uri==null || content==null) return
+        exportScope.launch {
+            val ok=withContext(Dispatchers.IO) { runCatching { act.contentResolver.openOutputStream(uri,"wt")?.use { it.write(content.toByteArray(Charsets.UTF_8)) } ?: error("No output stream") }.isSuccess }
+            toast(act,if(ok) "Export saved" else "Could not write export")
         }
-        return
     }
+    val csvPicker=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> val text=pendingCsv;pendingCsv=null;writeExport(uri,text) }
+    val snapshotPicker=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> val text=pendingSnapshot;pendingSnapshot=null;writeExport(uri,text) }
     var web by remember { mutableStateOf<WebView?>(null) }
-    AndroidView(modifier = Modifier.fillMaxSize(), factory = { c ->
+    var ready by remember { mutableStateOf(false) }
+    val sectionCallback by rememberUpdatedState(onSection)
+    LaunchedEffect(ready,section) { if(ready) web?.evaluateJavascript("window.suiteNavigate&&suiteNavigate("+JSONObject.quote(section)+")",null) }
+    Column(Modifier.fillMaxSize()) {
+        if(section=="data") {
+        Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+            OutlinedButton(enabled=ready&&pendingCsv==null&&pendingSnapshot==null,onClick={
+                confirm(act,"Export all transactions as unencrypted CSV? Choose a private destination.","Export") {
+                web?.evaluateJavascript("JSON.stringify(typeof entries !== 'undefined' ? entries.map(e=>({date:e.Date,type:e.TransactionType,description:e.Description,amount:e.Amount,account:e.Account,category:e.Category,person:e.Person})) : [])") { raw ->
+                    if(!Lock.unlocked.value)return@evaluateJavascript
+                    val text=runCatching {
+                        val arr=JSONArray(JSONTokener(raw).nextValue() as String)
+                        buildString {
+                            appendLine("Date,Type,Description,Amount,Account,Category,Person")
+                            arr.objs().forEach { e ->
+                                val fields=listOf("date","type","description","amount","account","category","person")
+                                appendLine(fields.joinToString(",") { k -> if(k=="amount") e.str(k).toBigDecimalOrNull()?.toPlainString() ?: "" else SuiteRules.csvCell(e.str(k)) })
+                            }
+                        }
+                    }.getOrNull()
+                    if(text==null)toast(act,"Could not prepare CSV") else {pendingCsv=text;csvPicker.launch("pls-finance-transactions.csv")}
+                }
+                }
+            },modifier=Modifier.fillMaxWidth()){Text("Export transactions (CSV)")}
+            OutlinedButton(enabled=ready&&pendingCsv==null&&pendingSnapshot==null,onClick={
+                confirm(act,"Export an unencrypted financial data snapshot? Choose a private destination. This is an export for inspection, not a tested restore file.","Export") {
+                    web?.evaluateJavascript("JSON.stringify({format:'pls-finance-snapshot-v1',exportedAt:new Date().toISOString(),data:Object.fromEntries(['ft_entries_v2','ft_investments_v1','ft_recurring_v1','ft_rules_v1','ft_nw_history_v1','ft_accounts_v1','ft_month_overrides_v1','ft_var_income_v1','ft_trash_v1','ft_people_v1','ft_income_v2','ft_networth_v1','ft_goals_v1','ft_reporting_period_v1','ft_tally_ledger_masters_v2'].map(k=>[k,localStorage.getItem(k)]))})") { raw ->
+                        if(!Lock.unlocked.value)return@evaluateJavascript
+                        val text=runCatching { JSONObject(JSONTokener(raw).nextValue() as String).toString(2) }.getOrNull()
+                        if(text==null)toast(act,"Could not prepare snapshot") else {pendingSnapshot=text;snapshotPicker.launch("pls-finance-snapshot.json")}
+                    }
+                }
+            },modifier=Modifier.fillMaxWidth()){Text("Export data snapshot (JSON)")}
+        }
+        Text("Unencrypted exports. Restore and live Tally are unavailable.",modifier=Modifier.padding(horizontal=12.dp,vertical=3.dp),color=p.mu,style=MaterialTheme.typography.bodySmall)
+        }
+    AndroidView(modifier = Modifier.weight(1f).fillMaxWidth(), factory = { c ->
         WebView(c).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -228,8 +308,13 @@ private fun FinancePreview(act: MainActivity) {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                     request.url.toString() != "file:///android_asset/finance_pro.html"
+                override fun onPageFinished(view: WebView, url: String) { ready = url == "file:///android_asset/finance_pro.html" }
             }
             webChromeClient = object : WebChromeClient() {
+                override fun onReceivedTitle(view: WebView, title: String?) {
+                    val id=title?.takeIf{it.startsWith("PLS-section:")}?.removePrefix("PLS-section:") ?: return
+                    if(ready && SuiteNavigation.financeValid(id)) sectionCallback(id)
+                }
                 override fun onJsAlert(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
                     android.app.AlertDialog.Builder(act).setMessage(message)
                         .setPositiveButton("OK") { _, _ -> result.confirm() }
@@ -253,24 +338,8 @@ private fun FinancePreview(act: MainActivity) {
             web = this
         }
     })
+    BackHandler(enabled=!drawerOpen) { if(!ready) { if(section!="dashboard")sectionCallback("dashboard") else act.finish() } else web?.evaluateJavascript("window.suiteBack&&suiteBack()") { result -> if(result!="true") { if(section!="dashboard")sectionCallback("dashboard") else act.finish() } } }
     DisposableEffect(Unit) { onDispose { web?.destroy() } }
-}
-
-@Composable
-private fun HealthHome(act: MainActivity, nav: Nav) {
-    var page by remember { mutableStateOf(if (nav.workoutLog != null) "train" else "home") }
-    LaunchedEffect(nav.workoutLog) { if (nav.workoutLog != null) page = "train" }
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-            Seg(listOf("home" to "Today", "train" to "Fitness", "meds" to "Medicines", "vitals" to "Vitals"), page) { page = it }
-        }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (page) {
-                "train" -> WorkoutScreen(act, nav)
-                "meds" -> MedicineLog()
-                "vitals" -> VitalLog()
-                else -> HealthOverview { page = it }
-            }
-        }
     }
 }
+

@@ -3,4 +3,5 @@
     <cache-path name="camera" path="camera/" />
     <cache-path name="exports" path="exports/" />
     <files-path name="journal" path="journal/" />
+    <files-path name="health_documents" path="health_documents/" />
 </paths>

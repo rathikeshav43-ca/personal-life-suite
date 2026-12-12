@@ -130,13 +130,16 @@ fun TodayScreen(act: MainActivity, nav: Nav) {
             item {
                 Column(Modifier.padding(start = 4.dp, top = 12.dp, bottom = 8.dp)) {
                     Text(greet() + Mods.name.takeIf { it.isNotBlank() }?.let { ", ${it.substringBefore(' ')}" }.orEmpty(), color = p.mu, fontSize = 13.sp)
-                    Text("${now.dowLong()}, ${now.dayOfMonth} ${now.mon()}", color = p.tx, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Text("${sel.dowLong()}, ${sel.dayOfMonth} ${sel.mon()}", color = p.tx, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            item { Hero(n) }
-            item { Banners(act, nav) }
-            if (Mods.on("calendar")) item { TodayEvents(act, nav) }
-            item { DayStrip(nav) }
+            if(Suite.planner) item { DayCircles(nav.day, futureDays=2,hasData={d->Repo.acts(d).isNotEmpty()},onPick={nav.day=it}) }
+            if (!Suite.planner || isToday) {
+                item { Hero(n) }
+                item { Banners(act, nav) }
+                if (Mods.on("calendar")) item { TodayEvents(act, nav) }
+            }
+            if(!Suite.planner) item { DayStrip(nav) }
             item { DayHead(sel, info, isToday) }
             item { Overview(acts, sel, if (isToday) n.nm else null, nav) }
             if (!sel.isAfter(now)) item { HabitsToday(sel) }

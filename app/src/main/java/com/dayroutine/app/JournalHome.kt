@@ -177,7 +177,10 @@ private fun JournalHome(act: MainActivity, nav: Nav) {
     val p = LocalPal.current
     val ctx = LocalContext.current
     val v = Repo.version.intValue
-    var tab by rememberSaveable { mutableStateOf("entries") }
+    var legacyTab by rememberSaveable { mutableStateOf("entries") }
+    val tab = if(Suite.journal) nav.journalView else legacyTab
+    fun setTab(id:String) { if(Suite.journal)nav.journalView=id else legacyTab=id }
+    var dayFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var q by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
     var tag by rememberSaveable { mutableStateOf<String?>(null) }
@@ -192,7 +195,7 @@ private fun JournalHome(act: MainActivity, nav: Nav) {
     val cur = remember(v) { Journal.current }
     val all = remember(v) { Journal.all() }
     val inBook = remember(v, cur) { all.filter { cur == "all" || it.str("journal") == cur } }
-    val shown = remember(v, cur, q, tag, starred) { inBook.filter { (!starred || it.optBoolean("star")) && (tag == null || tag in Journal.tags(it)) && Journal.matches(it, q) } }
+    val shown = remember(v, cur, q, tag, starred, dayFilter) { inBook.filter { (dayFilter==null || it.str("date")==dayFilter) && (!starred || it.optBoolean("star")) && (tag == null || tag in Journal.tags(it)) && Journal.matches(it, q) } }
 
     fun newEntry(d: LocalDate, body: String = "", title: String = "", media: List<JSONObject> = emptyList()) {
         val e = Journal.newEntry(d).put("text", body).put("title", title).put("media", JSONArray(media))
@@ -206,7 +209,7 @@ private fun JournalHome(act: MainActivity, nav: Nav) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Thoughts, photos & how you felt", color = p.mu, fontSize = 13.sp)
-                        Text("Journal", color = p.tx, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        if(!Suite.journal) Text("Journal", color = p.tx, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     }
                     Text("🔍", fontSize = 20.sp, modifier = Modifier.clip(CircleShape).clickable { searching = !searching; if (!searching) q = "" }.padding(10.dp))
                     Text("⚙️", fontSize = 20.sp, modifier = Modifier.clip(CircleShape).clickable { settings = true }.padding(10.dp))
@@ -224,23 +227,19 @@ private fun JournalHome(act: MainActivity, nav: Nav) {
                 OutlinedTextField(value = q, onValueChange = { q = it }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
                     placeholder = { Text("Search words, #tags or places") })
             }
-            item { Box(Modifier.padding(vertical = 4.dp)) { Seg(listOf("entries" to "Entries", "calendar" to "Calendar", "photos" to "Photos", "tags" to "Tags"), tab) { tab = it } } }
+            if(!Suite.journal) item { Box(Modifier.padding(vertical = 4.dp)) { Seg(listOf("entries" to "Entries", "calendar" to "Calendar", "photos" to "Photos", "tags" to "Tags"), tab) { setTab(it) } } }
+            if(Suite.journal && tab=="entries") item { DayCircles(dayFilter?.let { LocalDate.parse(it) },hasData={ d -> inBook.any{it.str("date")==d.toString()} },onPick={dayFilter=it.toString()},onAll={dayFilter=null}) }
             when (tab) {
                 "entries" -> {
-                    val plain = !searching && q.isBlank() && tag == null && !starred
+                    val plain = !searching && q.isBlank() && tag == null && !starred && dayFilter==null
                     if (plain) {
                         item { WriteCard(all, onNew = { startNew(today) }, onOther = { pickDate(ctx, today) { startNew(it) } }) }
-                        if (Suite.journal) item {
-                            Button(
-                                onClick = { nav.more = "journalImport"; nav.tab = Tab.MORE },
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
-                            ) { Text("Fetch today's activity") }
-                        }
                         item { MomentsCard(today) { title, body, uris ->
                             if (uris.isEmpty()) { newEntry(today, body, title) } else { act.share.value = Share(listOf(title, body).filter { it.isNotBlank() }.joinToString("\n\n"), uris) } } }
                         item { OnThisDay(all) { nav.journalEntry = it } }
                         item { MoodTrend(all) }
                     }
+                    if(Suite.journal && dayFilter!=null) item { Button(onClick={startNew(LocalDate.parse(dayFilter!!))},modifier=Modifier.fillMaxWidth().padding(vertical=6.dp)){Text("Write for selected day")} }
                     if (shown.isEmpty()) item {
                         Text(if (plain) "No entries yet. Tap New entry to write your first." else "Nothing matches.", color = p.mu, modifier = Modifier.padding(16.dp))
                     }
@@ -282,12 +281,12 @@ private fun JournalHome(act: MainActivity, nav: Nav) {
                     val tags = inBook.flatMap { Journal.tags(it) }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
                     if (tags.isEmpty()) Text("Add tags to entries (work, family, gym…) to group them here.", color = p.mu, modifier = Modifier.padding(16.dp))
                     FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        tags.forEach { (t, n) -> Pill("#$t  $n", fg = p.ac, bg = p.acT) { tag = t; tab = "entries" } }
+                        tags.forEach { (t, n) -> Pill("#$t  $n", fg = p.ac, bg = p.acT) { tag = t; dayFilter=null; setTab("entries") } }
                     }
                 }
             }
         }
-        ExtendedFloatingActionButton(onClick = { startNew(today) }, containerColor = p.ac, contentColor = p.acTx,
+        ExtendedFloatingActionButton(onClick = { startNew(dayFilter?.let { LocalDate.parse(it) }?:today) }, containerColor = p.ac, contentColor = p.acTx,
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), icon = { Icon(Ico.plus, "New journal entry") }, text = { Text("Entry") })
     }
 

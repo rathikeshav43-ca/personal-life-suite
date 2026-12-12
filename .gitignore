@@ -14,3 +14,7 @@ firebase/.firebase/
 *.jks
 key.properties
 build-logs/
+
+# Local UI test outputs
+__pycache__/
+ui-test-results/

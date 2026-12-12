@@ -102,6 +102,8 @@ object Ico {
     val insights = ico("insights", "M3 3v18h18", "M7 16v-3", "M12 16V8", "M17 16v-6")
     val calendar = ico("calendar", "M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", "M4 10h16", "M8 2v4", "M16 2v4", "M8 14h.01", "M12 14h.01", "M16 14h.01")
     val money = ico("money", "M3 7a2 2 0 0 1 2-2h12v4", "M3 7v10a2 2 0 0 0 2 2h14V9H5a2 2 0 0 1-2-2z", "M16 14h.01")
+    val medicine = ico("medicine", "M5 12l7-7a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7z", "M9 8l7 7")
+    val focus = ico("focus", "M9 3H3v6", "M15 3h6v6", "M21 15v6h-6", "M3 15v6h6", "M12,8a4,4 0 1,0 0,8a4,4 0 1,0 0,-8")
     val menu = ico("menu", "M4 6h16", "M4 12h16", "M4 18h16")
     val more = ico("more", "M5 12h.01", "M12 12h.01", "M19 12h.01", w = 3.2f)
     val back = ico("back", "M15 18l-6-6 6-6")
@@ -135,18 +137,19 @@ fun Pill(t: String, fg: Color = LocalPal.current.mu, bg: Color = LocalPal.curren
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 10.dp, vertical = 5.dp))
 }
 
-/** Compact segmented choice. */
+/** Compact segmented choice, with wrapping for narrow displays and large text. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun Seg(options: List<Pair<String, String>>, value: String, onPick: (String) -> Unit) {
     val p = LocalPal.current
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.sf2).padding(3.dp),
+    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.sf2).padding(3.dp), maxItemsInEachRow = if (options.size >= 4) 3 else options.size,
         horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         options.forEach { (k, label) ->
             val on = k == value
             Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) p.sf else Color.Transparent)
-                .clickable { onPick(k) }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                .clickable { onPick(k) }.then(Modifier.padding(vertical = 14.dp)), contentAlignment = Alignment.Center) {
                 Text(label, color = if (on) p.tx else p.mu, fontSize = if (options.size >= 4) 12.sp else 13.sp, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 4.dp))
+                    maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 4.dp))
             }
         }
     }

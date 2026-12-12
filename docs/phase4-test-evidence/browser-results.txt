@@ -1,0 +1,332 @@
+PASS open dashboard
+PASS dashboard: exactly one active panel
+PASS dashboard: native title token
+PASS 320px dashboard: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open entries
+PASS entries: exactly one active panel
+PASS entries: native title token
+PASS 320px entries: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open income
+PASS income: exactly one active panel
+PASS income: native title token
+PASS 320px income: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open accounts
+PASS accounts: exactly one active panel
+PASS accounts: native title token
+PASS 320px accounts: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open people
+PASS people: exactly one active panel
+PASS people: native title token
+PASS 320px people: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open recurring
+PASS recurring: exactly one active panel
+PASS recurring: native title token
+PASS 320px recurring: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open networth
+PASS networth: exactly one active panel
+PASS networth: native title token
+PASS 320px networth: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open investments
+PASS investments: exactly one active panel
+PASS investments: native title token
+PASS 320px investments: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open goals
+PASS goals: exactly one active panel
+PASS goals: native title token
+PASS 320px goals: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open monthly
+PASS monthly: exactly one active panel
+PASS monthly: native title token
+PASS 320px monthly: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open cashflow
+PASS cashflow: exactly one active panel
+PASS cashflow: native title token
+PASS 320px cashflow: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open tax
+PASS tax: exactly one active panel
+PASS tax: native title token
+PASS 320px tax: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open returns
+PASS returns: exactly one active panel
+PASS returns: native title token
+PASS 320px returns: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open rules
+PASS rules: exactly one active panel
+PASS rules: native title token
+PASS 320px rules: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open data
+PASS data: exactly one active panel
+PASS data: native title token
+PASS 320px data: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open tally
+PASS tally: exactly one active panel
+PASS tally: native title token
+PASS 320px tally: no document-wide horizontal overflow {'client': 320, 'scroll': 320, 'visual': 320}
+PASS open dashboard
+PASS dashboard: exactly one active panel
+PASS dashboard: native title token
+PASS no duplicate legacy or bottom navigation
+PASS report filters initially collapsed
+PASS 320px: no uncaught JavaScript errors: []
+PASS open dashboard
+PASS dashboard: exactly one active panel
+PASS dashboard: native title token
+PASS 360px dashboard: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open entries
+PASS entries: exactly one active panel
+PASS entries: native title token
+PASS 360px entries: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open income
+PASS income: exactly one active panel
+PASS income: native title token
+PASS 360px income: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open accounts
+PASS accounts: exactly one active panel
+PASS accounts: native title token
+PASS 360px accounts: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open people
+PASS people: exactly one active panel
+PASS people: native title token
+PASS 360px people: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open recurring
+PASS recurring: exactly one active panel
+PASS recurring: native title token
+PASS 360px recurring: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open networth
+PASS networth: exactly one active panel
+PASS networth: native title token
+PASS 360px networth: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open investments
+PASS investments: exactly one active panel
+PASS investments: native title token
+PASS 360px investments: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open goals
+PASS goals: exactly one active panel
+PASS goals: native title token
+PASS 360px goals: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open monthly
+PASS monthly: exactly one active panel
+PASS monthly: native title token
+PASS 360px monthly: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open cashflow
+PASS cashflow: exactly one active panel
+PASS cashflow: native title token
+PASS 360px cashflow: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open tax
+PASS tax: exactly one active panel
+PASS tax: native title token
+PASS 360px tax: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open returns
+PASS returns: exactly one active panel
+PASS returns: native title token
+PASS 360px returns: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open rules
+PASS rules: exactly one active panel
+PASS rules: native title token
+PASS 360px rules: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open data
+PASS data: exactly one active panel
+PASS data: native title token
+PASS 360px data: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open tally
+PASS tally: exactly one active panel
+PASS tally: native title token
+PASS 360px tally: no document-wide horizontal overflow {'client': 360, 'scroll': 360, 'visual': 360}
+PASS open dashboard
+PASS dashboard: exactly one active panel
+PASS dashboard: native title token
+PASS no duplicate legacy or bottom navigation
+PASS report filters initially collapsed
+PASS expand reporting filter by touch-like click
+PASS collapse reporting filter
+PASS open people
+PASS people: exactly one active panel
+PASS people: native title token
+PASS create person through visible form
+PASS open entries
+PASS entries: exactly one active panel
+PASS entries: native title token
+PASS ledger opens without long entry form
+PASS open dashboard
+PASS dashboard: exactly one active panel
+PASS dashboard: native title token
+PASS dashboard add opens full transaction form
+PASS save Income from actual transaction form
+PASS successful save returns to ledger
+PASS save Expense from actual transaction form
+PASS successful save returns to ledger
+PASS save Loan_Given from actual transaction form
+PASS successful save returns to ledger
+PASS save Loan_Recovery from actual transaction form
+PASS successful save returns to ledger
+PASS save Expense from actual transaction form
+PASS successful save returns to ledger
+PASS income excludes loan recovery
+PASS expense excludes loan advance
+PASS net cash movement includes loan advance and recovery
+PASS open dashboard
+PASS dashboard: exactly one active panel
+PASS dashboard: native title token
+PASS custom date filter excludes November transaction
+PASS dashboard agrees with recorded cash, income and expense calculations
+PASS open entries
+PASS entries: exactly one active panel
+PASS entries: native title token
+PASS reject zero amount
+PASS reject mismatched split amounts
+PASS accept balanced split
+PASS clear split lines after save
+PASS remove test split from active ledger
+PASS accounting details remain accessible
+PASS transaction search renders matching record
+PASS delete via UI moves record to trash
+PASS open data
+PASS data: exactly one active panel
+PASS data: native title token
+PASS restore via UI returns record to ledger
+PASS close trash modal using back hook
+PASS trash modal closed
+PASS back returns home
+PASS invalid route rejected
+PASS saved records load again (storage shim)
+PASS 360px: no uncaught JavaScript errors: []
+PASS open dashboard
+PASS dashboard: exactly one active panel
+PASS dashboard: native title token
+PASS 412px dashboard: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open entries
+PASS entries: exactly one active panel
+PASS entries: native title token
+PASS 412px entries: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open income
+PASS income: exactly one active panel
+PASS income: native title token
+PASS 412px income: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open accounts
+PASS accounts: exactly one active panel
+PASS accounts: native title token
+PASS 412px accounts: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open people
+PASS people: exactly one active panel
+PASS people: native title token
+PASS 412px people: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open recurring
+PASS recurring: exactly one active panel
+PASS recurring: native title token
+PASS 412px recurring: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open networth
+PASS networth: exactly one active panel
+PASS networth: native title token
+PASS 412px networth: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open investments
+PASS investments: exactly one active panel
+PASS investments: native title token
+PASS 412px investments: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open goals
+PASS goals: exactly one active panel
+PASS goals: native title token
+PASS 412px goals: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open monthly
+PASS monthly: exactly one active panel
+PASS monthly: native title token
+PASS 412px monthly: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open cashflow
+PASS cashflow: exactly one active panel
+PASS cashflow: native title token
+PASS 412px cashflow: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open tax
+PASS tax: exactly one active panel
+PASS tax: native title token
+PASS 412px tax: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open returns
+PASS returns: exactly one active panel
+PASS returns: native title token
+PASS 412px returns: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open rules
+PASS rules: exactly one active panel
+PASS rules: native title token
+PASS 412px rules: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open data
+PASS data: exactly one active panel
+PASS data: native title token
+PASS 412px data: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open tally
+PASS tally: exactly one active panel
+PASS tally: native title token
+PASS 412px tally: no document-wide horizontal overflow {'client': 412, 'scroll': 412, 'visual': 412}
+PASS open dashboard
+PASS dashboard: exactly one active panel
+PASS dashboard: native title token
+PASS no duplicate legacy or bottom navigation
+PASS report filters initially collapsed
+PASS 412px: no uncaught JavaScript errors: []
+PASS open dashboard
+PASS dashboard: exactly one active panel
+PASS dashboard: native title token
+PASS 768px dashboard: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open entries
+PASS entries: exactly one active panel
+PASS entries: native title token
+PASS 768px entries: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open income
+PASS income: exactly one active panel
+PASS income: native title token
+PASS 768px income: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open accounts
+PASS accounts: exactly one active panel
+PASS accounts: native title token
+PASS 768px accounts: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open people
+PASS people: exactly one active panel
+PASS people: native title token
+PASS 768px people: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open recurring
+PASS recurring: exactly one active panel
+PASS recurring: native title token
+PASS 768px recurring: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open networth
+PASS networth: exactly one active panel
+PASS networth: native title token
+PASS 768px networth: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open investments
+PASS investments: exactly one active panel
+PASS investments: native title token
+PASS 768px investments: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open goals
+PASS goals: exactly one active panel
+PASS goals: native title token
+PASS 768px goals: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open monthly
+PASS monthly: exactly one active panel
+PASS monthly: native title token
+PASS 768px monthly: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open cashflow
+PASS cashflow: exactly one active panel
+PASS cashflow: native title token
+PASS 768px cashflow: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open tax
+PASS tax: exactly one active panel
+PASS tax: native title token
+PASS 768px tax: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open returns
+PASS returns: exactly one active panel
+PASS returns: native title token
+PASS 768px returns: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open rules
+PASS rules: exactly one active panel
+PASS rules: native title token
+PASS 768px rules: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open data
+PASS data: exactly one active panel
+PASS data: native title token
+PASS 768px data: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open tally
+PASS tally: exactly one active panel
+PASS tally: native title token
+PASS 768px tally: no document-wide horizontal overflow {'client': 768, 'scroll': 768, 'visual': 768}
+PASS open dashboard
+PASS dashboard: exactly one active panel
+PASS dashboard: native title token
+PASS no duplicate legacy or bottom navigation
+PASS report filters initially collapsed
+PASS 768px: no uncaught JavaScript errors: []

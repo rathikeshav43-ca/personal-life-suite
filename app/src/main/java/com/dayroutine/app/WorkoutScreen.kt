@@ -3,7 +3,7 @@
 package com.dayroutine.app
 
 import android.annotation.SuppressLint
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.ScrollableTabRow
 import android.content.Intent
 import android.graphics.Paint
 import android.net.Uri
@@ -116,7 +116,7 @@ fun WorkoutScreen(act: MainActivity, nav: Nav) {
             WHeader(ui)
             val tabs = listOf("Today", "Train", "Diet", "Progress", "History")
             // five fixed tabs fit any phone; a scrolling row cut "History"/"Today" off at the edges
-            TabRow(selectedTabIndex = ui.tab, containerColor = p.bg, contentColor = p.ac, divider = {}) {
+            ScrollableTabRow(selectedTabIndex = ui.tab, containerColor = p.bg, contentColor = p.ac, divider = {}, edgePadding=8.dp) {
                 tabs.forEachIndexed { i, t ->
                     Tab(selected = ui.tab == i, onClick = { ui.tab = i },
                         text = { Text(t, fontWeight = FontWeight.SemiBold, fontSize = capSp(13f, 1.0f), maxLines = 1, softWrap = false, color = if (ui.tab == i) p.ac else p.mu) })

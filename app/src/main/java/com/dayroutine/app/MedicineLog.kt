@@ -39,7 +39,7 @@ fun MedicineLog() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Record a dose", style = MaterialTheme.typography.titleLarge, color = p.tx)
-        Text("Use this as a personal record of your prescribed medicines. No dosing advice or automated reminders.", color = p.mu)
+        Text("Use this as a personal record of your prescribed medicines. No dosing advice. Set daily reminders under Medicine schedules.", color = p.mu)
         OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Medicine name") },
             singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(value = dose, onValueChange = { dose = it }, label = { Text("Prescribed dose (e.g. 5 mg)") },

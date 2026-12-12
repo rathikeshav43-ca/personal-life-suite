@@ -71,7 +71,6 @@ class MainActivity : FragmentActivity() {
     val launch = mutableStateOf<String?>(null)
     val share = mutableStateOf<Share?>(null)
     lateinit var fileLauncher: ActivityResultLauncher<String>
-    private var stoppedAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -94,10 +93,12 @@ class MainActivity : FragmentActivity() {
         }
         setContent { if (Suite.legacy) AppRoot(this) else SuiteRoot(this) }
         if (Suite.legacy || (SuiteConsent.accepted(this) && (Suite.planner || Suite.journal))) Scheduler.reschedule(this)
+        if (Suite.health && SuiteConsent.accepted(this)) HealthReminders.refresh(this)
         if (Suite.legacy) Vault.backupAsync(this) // creates Documents/Life Manager on first run
     }
 
     fun enableSuiteAfterConsent() {
+        if (Suite.health) HealthReminders.refresh(this)
         if (Suite.planner || Suite.journal) {
             Scheduler.reschedule(this)
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && !Store.p(this).contains("notifAskedNative")) {
@@ -134,12 +135,12 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt > 120_000) Lock.unlocked.value = false
+        Lock.onForeground(SystemClock.elapsedRealtime())
     }
 
     override fun onStop() {
         super.onStop()
-        stoppedAt = SystemClock.elapsedRealtime()
+        if (!isChangingConfigurations) Lock.onBackground(SystemClock.elapsedRealtime())
         if (Suite.legacy) Vault.backupAsync(this) // mirror any changes into the data folder
     }
 
@@ -188,6 +189,7 @@ class Nav {
     var more by mutableStateOf<String?>(null)
     var day by mutableStateOf(LocalDate.now())
     var logReq by mutableStateOf<Pair<LocalDate, String>?>(null)
+    var journalView by mutableStateOf("entries")
     var journalDate by mutableStateOf<LocalDate?>(null)   // request: start a new entry for this date
     var journalEntry by mutableStateOf<String?>(null)     // entry open in the editor
     var journalMood by mutableStateOf<Int?>(null)         // mood picked on the journal widget
@@ -217,6 +219,7 @@ internal fun handleLaunch(s: String, nav: Nav) {
         }
         "today" -> nav.tab = Tab.TODAY
         "journal" -> { nav.tab = Tab.JOURNAL; nav.journalEntry = null }
+        "medicineSchedule" -> { if (Suite.health) { nav.tab = Tab.MORE; nav.more = "medicineSchedule" } }
         "workout" -> nav.tab = Tab.WORKOUT
         "wlog" -> { nav.tab = Tab.WORKOUT; nav.workoutLog = id }
         "more" -> { nav.tab = Tab.MORE; nav.more = "profile" }

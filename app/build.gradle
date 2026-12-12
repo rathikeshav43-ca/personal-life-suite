@@ -11,8 +11,8 @@ android {
         applicationId 'com.dayroutine.app'
         minSdk 26
         targetSdk 34
-        versionCode 16
-        versionName '14.0-dev'
+        versionCode 18
+        versionName '16.0-dev'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         // Emergency-vault server settings. CI writes app/google-services.json (fetched with a short-lived

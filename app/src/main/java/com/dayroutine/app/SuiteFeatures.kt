@@ -46,6 +46,12 @@ private fun dateOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefa
         FeatureCard("Movement & nutrition", "Workouts, exercise history, food and nutrition tools") { open("train") }
         FeatureCard("Medicines", "Record prescribed doses and review your history") { open("meds") }
         FeatureCard("Vital measurements", "Blood pressure, glucose, weight and other readings") { open("vitals") }
+        FeatureCard("Medicine schedules & stock", "Daily reminder times and refill indicators") { open("medicineSchedule") }
+        FeatureCard("Hydration", "Log water and view daily totals") { open("hydration") }
+        FeatureCard("Sleep diary", "Record duration and quality in notes") { open("sleep") }
+        FeatureCard("Symptoms", "Record symptoms and their context") { open("symptoms") }
+        FeatureCard("Appointments", "Keep a dated appointment list") { open("appointments") }
+        FeatureCard("Medical records", "Keep prescription and report notes, PDFs and images") { open("medicalRecords") }
         Text("Personal tracking only. Not a diagnostic or emergency service. Professional consultations are not enabled.", color = LocalPal.current.mu)
     }
 }
@@ -71,6 +77,7 @@ private fun dateOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefa
 @Composable fun PlannerToday(act: MainActivity, nav: Nav) {
     val c = LocalContext.current
     var mode by remember { mutableStateOf(localPrefs(c).getString("mode","plan") ?: "plan") }
+    LaunchedEffect(nav.logReq) { if(nav.logReq!=null) { mode="plan"; localPrefs(c).edit().putString("mode","plan").apply() } }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.padding(12.dp)) { Seg(listOf("plan" to "Planned routine", "free" to "Free tracking"),mode) { mode=it; localPrefs(c).edit().putString("mode",it).apply() } }
         Box(Modifier.weight(1f)) { if(mode=="plan") TodayScreen(act,nav) else FreeTracking() }
@@ -82,28 +89,48 @@ private fun dateOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefa
     var name by remember { mutableStateOf("") }
     var active by remember { mutableStateOf(prefs.getString("active_name", "") ?: "") }
     var start by remember { mutableLongStateOf(prefs.getLong("active_start",0L)) }
+    var resumed by remember { mutableLongStateOf(prefs.getLong("active_resume",start)) }
+    var saved by remember { mutableLongStateOf(prefs.getLong("active_saved",0L)) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var items by remember { mutableStateOf(rows(c,"free")) }
-    LaunchedEffect(start) { while(start>0) { now=System.currentTimeMillis(); delay(1000) } }
+    var historyDate by remember { mutableStateOf(LocalDate.now()) }
+    LaunchedEffect(resumed) { while(resumed>0) { now=System.currentTimeMillis(); delay(1000) } }
+    fun duration(x:JSONObject):Long = x.optLong("activeMs",(x.optLong("end")-x.optLong("start")).coerceAtLeast(0)).coerceAtLeast(0)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if(Suite.planner) DayCircles(historyDate,hasData={d->items.any{dateOf(it.optLong("start"))==d}},onPick={historyDate=it.coerceAtMost(LocalDate.now())})
         Text("Track your day", style=MaterialTheme.typography.headlineMedium)
-        Text("Start an activity whenever you like. Only one timer runs at a time.",color=LocalPal.current.mu)
+        Text("Start, pause and resume an activity. Only one session runs at a time.",color=LocalPal.current.mu)
         if(start==0L) {
             OutlinedTextField(value=name,onValueChange={name=it},label={Text("Activity, e.g. Study")},modifier=Modifier.fillMaxWidth())
-            Button(enabled=name.isNotBlank(),onClick={ val t=System.currentTimeMillis(); if(prefs.edit().putString("active_name",name.trim()).putLong("active_start",t).commit()) {active=name.trim(); start=t; now=t; name=""} }) { Text("Start activity") }
+            Button(enabled=name.isNotBlank(),onClick={ val t=System.currentTimeMillis(); if(prefs.edit().putString("active_name",name.trim()).putLong("active_start",t).putLong("active_resume",t).putLong("active_saved",0).commit()) {active=name.trim(); start=t; resumed=t; saved=0; now=t; name=""} }) { Text("Start activity") }
         } else {
-            ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(20.dp)) { Text(active,style=MaterialTheme.typography.titleLarge); Text("${((now-start).coerceAtLeast(0)/1000)/60} min ${((now-start).coerceAtLeast(0)/1000)%60} sec",style=MaterialTheme.typography.headlineMedium); Button(onClick={ val end=System.currentTimeMillis().coerceAtLeast(start); val next=listOf(JSONObject().put("name",active).put("start",start).put("end",end))+items; if(prefs.edit().putString("free",JSONArray(next).toString()).remove("active_name").remove("active_start").commit()){items=next; start=0; active=""} }) { Text("Finish activity") } } }
+            ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                val elapsed=SuiteRules.activeMillis(saved,resumed,now)/1000
+                Text(active,style=MaterialTheme.typography.titleLarge); Text(if(resumed==0L) "Paused" else "In progress");Text("${elapsed/60} min ${elapsed%60} sec",style=MaterialTheme.typography.headlineMedium)
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick={ val t=System.currentTimeMillis(); val next=SuiteRules.activeMillis(saved,resumed,t); val r=if(resumed>0) 0L else t; if(prefs.edit().putLong("active_resume",r).putLong("active_saved",next).commit()){saved=next;resumed=r;now=t} }) {Text(if(resumed>0) "Pause" else "Resume")}
+                    Button(onClick={ val end=System.currentTimeMillis().coerceAtLeast(start); val next=listOf(JSONObject().put("name",active).put("start",start).put("end",end).put("activeMs",SuiteRules.activeMillis(saved,resumed,end)))+items; if(prefs.edit().putString("free",JSONArray(next).toString()).remove("active_name").remove("active_start").remove("active_resume").remove("active_saved").commit()){items=next; start=0; resumed=0; saved=0; active=""} }) { Text("Finish") }
+                }
+            } }
         }
-        val today=items.filter { dateOf(it.optLong("start"))==LocalDate.now() }
-        Text("Today · ${today.sumOf { (it.optLong("end")-it.optLong("start")).coerceAtLeast(0)/60000 }} min",style=MaterialTheme.typography.titleLarge)
-        today.forEach { x -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text(x.str("name")); Text(clock(x.optLong("start"))+" – "+clock(x.optLong("end")),color=LocalPal.current.mu) } } }
-        Text("Sessions spanning midnight are grouped by their start date in this preview.",color=LocalPal.current.mu)
+        if(!Suite.planner) Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(onClick={historyDate=historyDate.minusDays(1)}){Text("Previous")}
+            TextButton(onClick={historyDate=LocalDate.now()}){Text("Today")}
+            OutlinedButton(enabled=historyDate<LocalDate.now(),onClick={historyDate=historyDate.plusDays(1)}){Text("Next")}
+        }
+        val day=items.filter { dateOf(it.optLong("start"))==historyDate }
+        Text("$historyDate · ${day.sumOf { duration(it) }/60000} active min",style=MaterialTheme.typography.titleLarge)
+        day.groupBy{it.str("name")}.entries.sortedByDescending{(_,v)->v.sumOf{duration(it)}}.forEach{(label,v)->Text("$label · ${v.sumOf{duration(it)}/60000} min")}
+        day.forEach { x -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text(x.str("name")); Text(clock(x.optLong("start"))+" – "+clock(x.optLong("end"))+" · ${duration(x)/60000} active min",color=LocalPal.current.mu); TextButton(onClick={confirm(c,"Delete this session?","Delete"){val next=items.filter{it!==x};if(saveRows(c,"free",next))items=next}}){Text("Delete")} } } }
+        Text("Sessions spanning midnight are grouped by their start date. Changing the device clock may affect measured durations.",color=LocalPal.current.mu)
     }
 }
 
 @Composable fun FocusStudio() {
     val c=LocalContext.current; val prefs=localPrefs(c)
     var minutes by remember { mutableIntStateOf(25) }
+    var profile by remember { mutableStateOf(prefs.getString("focus_profile","Study") ?: "Study") }
+    var chooser by remember { mutableStateOf(false) }
     var end by remember { mutableLongStateOf(prefs.getLong("focus_end",0)) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(end) { while(end>System.currentTimeMillis()) { now=System.currentTimeMillis(); delay(1000) }; now=System.currentTimeMillis() }
@@ -111,6 +138,8 @@ private fun dateOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefa
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Text("Focus studio",style=MaterialTheme.typography.headlineMedium)
         Text("Study, work or read without unnecessary interruptions.")
+        Box { OutlinedButton(onClick={chooser=true}){Text("Profile: $profile")};DropdownMenu(expanded=chooser,onDismissRequest={chooser=false}){listOf("Study","Deep work","Communication only","Reading","Digital detox","Custom").forEach{v->DropdownMenuItem(text={Text(v)},onClick={profile=v;prefs.edit().putString("focus_profile",v).apply();chooser=false})}} }
+        Text(when(profile){"Communication only"->"In Android settings, permit calls and messages from essential contacts. Leave emergency access available.";"Study"->"Choose social media, video and game apps to pause in Digital Wellbeing.";"Deep work"->"Allow essential work apps and priority contacts.";"Reading"->"Silence non-essential notifications.";"Digital detox"->"Select distracting apps in Digital Wellbeing.";else->"Choose your own system focus and notification settings."},color=LocalPal.current.mu)
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf(25,45,60).forEach { m -> FilterChip(selected=minutes==m,onClick={minutes=m},label={Text("$m min")}) } }
         val left=((end-now).coerceAtLeast(0)+999)/1000
         Text("%02d:%02d".format(left/60,left%60),style=MaterialTheme.typography.displayMedium)
@@ -124,7 +153,23 @@ private fun dateOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefa
 private fun routineSummary(c: Context): String {
     val d=LocalDate.now(); val tracked=Track.rows(d)
     val free=rows(c,"free").filter{dateOf(it.optLong("start"))==d}.sortedBy{it.optLong("start")}
-    return buildString { appendLine("Day overview · $d"); appendLine("Planned routine (recorded status):"); tracked.forEach{appendLine("• ${it.name}: ${it.status}, ${it.actual} min actual / ${it.planned} min planned")}; if(tracked.isEmpty()) appendLine("No tracked routine records."); appendLine("Free tracking:"); free.forEach{appendLine("• ${clock(it.optLong("start"))}–${clock(it.optLong("end"))} ${it.str("name")}")}; if(free.isEmpty()) appendLine("No completed free sessions.") }
+    val planned=Repo.acts(d).filter { it.track }
+    val actual=tracked.associateBy{it.id}
+    return buildString {
+        appendLine("Day overview · $d")
+        appendLine("Planned routine:")
+        planned.forEach{a->val r=actual[a.id];appendLine("• ${a.name}: ${r?.status ?: "not logged"}, ${r?.actual ?: 0} min recorded / ${a.minutes} min planned")}
+        if(planned.isEmpty()) appendLine("No planned activities.")
+        val extra=tracked.filter{r->planned.none{it.id==r.id}}
+        extra.forEach{appendLine("• ${it.name}: ${it.status}, ${it.actual} min recorded (historical block)")}
+        val percent=SuiteRules.adherence(planned.map{it.minutes},planned.map{actual[it.id]?.actual?:0})
+        if(percent!=null)appendLine("Recorded schedule adherence: $percent% (unlogged time counts as zero; no offset for overruns).")
+        appendLine("Free tracking:")
+        free.forEach{appendLine("• ${clock(it.optLong("start"))}–${clock(it.optLong("end"))} ${it.str("name")} · ${it.optLong("activeMs",(it.optLong("end")-it.optLong("start")).coerceAtLeast(0))/60000} active min")}
+        if(free.isEmpty()) appendLine("No completed free sessions.")
+        val p=localPrefs(c);if(p.getLong("active_start",0)>0)appendLine("An activity is still open: ${p.getString("active_name", "Activity")} (not included in completed totals).")
+        appendLine("Planned and free logs may overlap; totals are not combined.")
+    }
 }
 
 // Explicit user confirmation before any summary leaves the planner process.

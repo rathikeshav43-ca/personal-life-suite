@@ -1,0 +1,7 @@
+27 SuiteRules and navigation smoke checks passed
+44 finance helper assertions passed
+40 Kotlin files parsed, zero syntax errors
+29 XML files parsed
+2 inline finance scripts syntax checked
+GitHub workflow YAML parsed
+Android compilation and native emulator tests not run locally

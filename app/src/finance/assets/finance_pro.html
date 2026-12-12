@@ -3,7 +3,7 @@
 <head>
 <style>
 #loginOverlay,#changePwModal,[onclick="doLogout()"],[onclick="openChangePw()"]{display:none!important}
-body::before{content:"DEVELOPMENT PREVIEW — separate local ledger; export, import and Tally connection disabled";display:block;padding:10px 12px;background:#3a2610;color:#ffdb9b;font:600 12px system-ui,sans-serif}
+
 .tabs{flex-wrap:nowrap!important;overflow-x:auto!important}
 </style>
 
@@ -774,7 +774,7 @@ body::before{content:"DEVELOPMENT PREVIEW — separate local ledger; export, imp
   <div class="tab" onclick="switchTab('people')">👥 People</div>
 </div>
 
-<div class="reporting-period-bar" id="reportingPeriodBar">
+<details id="suitePeriod" class="suite-period"><summary><span>Report period</span><span class="period-summary"><strong id="reportingPeriodLabel">All data</strong><span id="reportingPeriodCount">0 transactions</span></span></summary><div class="reporting-period-bar" id="reportingPeriodBar">
   <div class="reporting-period-title"><div>🗓️</div><div><b>Reporting Period</b><span>Applies to transaction-based reports</span></div></div>
   <select id="reportingPreset" class="period-control" onchange="onReportingPresetChange()">
     <option value="all">All data</option>
@@ -790,14 +790,16 @@ body::before{content:"DEVELOPMENT PREVIEW — separate local ledger; export, imp
   <div class="period-date-wrap"><label>To</label><input type="date" id="reportingTo" class="period-control"></div>
   <button class="btn btn-primary btn-sm" onclick="applyReportingPeriod()">Apply</button>
   <button class="btn btn-ghost btn-sm" onclick="resetReportingPeriod()">All Data</button>
-  <div class="period-summary"><strong id="reportingPeriodLabel">All data</strong><span id="reportingPeriodCount">0 transactions</span></div>
-</div>
+</div></details>
 
+<div hidden><input type="file" id="csvImportFile" accept=".csv"><input type="file" id="jsonImportFile" accept=".json"></div>
 <div class="main">
 
   <!-- ===================== DASHBOARD PANEL ===================== -->
   <div id="panel-dashboard" class="panel active">
-    <div class="period-scope-note"><strong id="dashboardPeriodCaption">All transaction dates</strong> · Dashboard totals exclude advances, recoveries, borrowings and journals from income/expense unless separately shown.</div>
+    <div class="finance-hero"><div class="hero-kicker">PERIOD OVERVIEW</div><div class="hero-label">Net recorded cash movement</div><div id="heroCash" class="hero-value">₹0</div><div class="hero-caption">Inflows less outflows · not your bank balance</div><div class="hero-stats"><div><span>Income</span><strong id="heroIncome">₹0</strong></div><div><span>Expenses</span><strong id="heroExpense">₹0</strong></div></div><button class="btn hero-add" onclick="suiteNewTransaction()">＋ Add transaction</button></div>
+    <div class="mobile-heading"><h2>Recent activity</h2><button class="text-button" onclick="switchTab('entries')">See all ›</button></div><div id="heroRecent" class="recent-list"></div>
+    <details class="mobile-details" id="dashboardDetails"><summary>Spending & budget insights</summary><div class="period-scope-note"><strong id="dashboardPeriodCaption">All transaction dates</strong> · Category analysis excludes exceptional spending and non-expense movements.</div>
     <div id="alertsContainer" class="alerts-list" style="display:none"></div>
     <div id="exceptionalNote"></div>
     <div class="cards" id="summaryCards"></div>
@@ -819,12 +821,14 @@ body::before{content:"DEVELOPMENT PREVIEW — separate local ledger; export, imp
       <h3>Budget vs Actual</h3>
       <table class="budget-table" id="budgetTable"></table>
     </div>
+    </details>
   </div>
 
   <!-- ===================== ENTRIES PANEL ===================== -->
   <div id="panel-entries" class="panel">
     <div class="period-scope-note"><strong id="entriesPeriodCaption">All transaction dates</strong> · The transaction list below follows the reporting period selected above.</div>
-    <div class="form-card entry-form-card" id="addEntryForm">
+    <div class="mobile-heading"><h2>Activity ledger</h2><button class="btn btn-primary" id="newEntryToggle" aria-expanded="false" aria-controls="addEntryForm" onclick="suiteToggleEntry()">＋ Add</button></div>
+    <div class="form-card entry-form-card" id="addEntryForm" hidden>
       <div class="entry-form-head">
         <div><h2>Record Transaction</h2><p>Use Expense for actual spending. Use the money-movement options for advances, recoveries and repayments so they are not counted as income or expense.</p></div>
         <span id="entryAccountingBadge" class="accounting-class-badge">Expense</span>
@@ -902,11 +906,10 @@ body::before{content:"DEVELOPMENT PREVIEW — separate local ledger; export, imp
       <div class="form-actions"><button class="btn btn-primary" onclick="addEntry()">Save Transaction</button><button class="btn btn-ghost" onclick="clearForm()">Clear</button></div>
     </div>
 
-    <div class="table-header">
-      <div>
-        <div class="section-title" id="entryCount">All Entries</div>
-      </div>
-      <div class="filters-row">
+    <div class="table-header" id="activityFilters">
+      <div class="section-title" id="entryCount">All Entries</div>
+      <input type="text" class="search-bar" id="searchBar" placeholder="Search transactions" aria-label="Search transactions" oninput="debounceSearch()">
+      <details class="mobile-details transaction-filters"><summary>Filters & sorting</summary><div class="filters-row">
         <select class="filter-select" id="filterCat" onchange="renderTable()">
           <option value="all">All Categories</option>
           <option value="Needs">Needs</option>
@@ -940,9 +943,10 @@ body::before{content:"DEVELOPMENT PREVIEW — separate local ledger; export, imp
           <option value="Capital Asset">Capital Asset</option>
           <option value="Donation">Donation</option>
         </select>
-        <input type="text" class="search-bar" id="searchBar" placeholder="Search…" oninput="debounceSearch()">
         <button class="btn btn-ghost btn-sm" onclick="clearFilters()">Clear Filters</button>
-      </div>
+        <button class="btn btn-ghost btn-sm" onclick="sortBy('Date')">Sort date ↕</button><button class="btn btn-ghost btn-sm" onclick="sortBy('Amount')">Sort amount ↕</button><button class="btn btn-ghost btn-sm" onclick="sortBy('Description')">Sort description ↕</button>
+      </div></details>
+      <label class="ledger-detail-toggle"><input type="checkbox" onchange="document.getElementById('panel-entries').classList.toggle('show-ledger-details',this.checked)"> Show accounting details</label>
     </div>
 
     <div class="table-wrap">
@@ -1424,37 +1428,8 @@ body::before{content:"DEVELOPMENT PREVIEW — separate local ledger; export, imp
       <div><div class="section-title">Data Management</div><div class="section-subtitle">Import, export and manage your financial data</div></div>
     </div>
     <div class="data-grid">
-      <div class="data-card">
-        <h3>📤 Export CSV</h3>
-        <p>Download all entries in CSV format for use in Google Sheets.</p>
-        <button class="btn btn-ghost" onclick="exportCSV()">Export CSV</button>
-      </div>
-      <div class="data-card">
-        <h3>📊 Export Excel (.xlsx)</h3>
-        <p>Export a full account statement as a formatted Excel file with separate sheets for entries, income, investments, and a summary.</p>
-        <button class="btn btn-success" onclick="exportExcel()">Export Excel Statement</button>
-      </div>
-      <div class="data-card">
-        <h3>📦 Full Backup (JSON)</h3>
-        <p>Export a complete backup of all data including investments, net worth, rules, and settings.</p>
-        <button class="btn btn-ghost" onclick="exportJSON()">Export JSON Backup</button>
-      </div>
-      <div class="data-card">
-        <h3>📥 Import CSV</h3>
-        <p>Import entries from a CSV file. Columns: Date, Category, Sub Category, Description, Amount.</p>
-        <label class="file-drop" onclick="document.getElementById('csvImportFile').click()">
-          <div>📁 Click to select CSV file</div>
-          <input type="file" id="csvImportFile" accept=".csv" onchange="importCSV(this)">
-        </label>
-      </div>
-      <div class="data-card">
-        <h3>🔄 Restore Backup (JSON)</h3>
-        <p>Restore from a previously exported JSON backup. This will merge with existing data.</p>
-        <label class="file-drop" onclick="document.getElementById('jsonImportFile').click()">
-          <div>📁 Click to select JSON backup</div>
-          <input type="file" id="jsonImportFile" accept=".json" onchange="importJSON(this)">
-        </label>
-      </div>
+      <div class="data-card"><h3>Recently deleted</h3><p>Review or restore the most recently deleted transactions.</p><button class="btn btn-ghost" onclick="openTrash()">Open trash</button></div>
+      <div class="data-card"><h3>Import and restore</h3><p>CSV and JSON exports are above. Excel, import, and backup restoration are not available in this private build.</p></div>
       <div class="data-card">
         <h3>⚠️ Clear All Data</h3>
         <p>Permanently delete all entries, investments, net worth, rules, and settings. This cannot be undone.</p>
@@ -2825,6 +2800,9 @@ function clearForm() {
   const jc=document.getElementById('inp-journal-credit');if(jc)jc.value='';
   const person=document.getElementById('inp-person');if(person)person.value='';
   const adv=document.getElementById('entryAdvancedDetails');if(adv)adv.open=false;
+  const splitPanel=document.getElementById('splitPanel');if(splitPanel)splitPanel.style.display='none';
+  const splitRows=document.getElementById('splitRows');if(splitRows)splitRows.replaceChildren();
+  const splitBtn=document.getElementById('splitToggleBtn');if(splitBtn)splitBtn.textContent='+ Split';
   updateSubCats(); updateFormForTxType();
 }
 function clearInvForm() {
@@ -2883,7 +2861,8 @@ function addEntry() {
     DebitLedger:MONEY_MOVEMENT_TYPES.has(txType)?formPair.debit:'',CreditLedger:MONEY_MOVEMENT_TYPES.has(txType)?formPair.credit:'',
     JournalDebitLedger:txType==='Journal'?formPair.debit:'',JournalCreditLedger:txType==='Journal'?formPair.credit:''
   };
-  const splitEntries=collectSplitEntries(entry);
+  const splitEntries=txType==='Expense'?collectSplitEntries(entry):[];
+  if(splitEntries===null) return;
   if(splitEntries.length>0)splitEntries.forEach(se=>entries.unshift(se));else entries.unshift(entry);
   saveEntries();populateMonthDropdowns();invalidateDashCache();renderAll('all');clearForm();
   showToast(splitEntries.length>0?`Split into ${splitEntries.length} entries ✓`:(MONEY_MOVEMENT_TYPES.has(txType)?'Journal movement recorded ✓':'Entry added ✓'));
@@ -3081,6 +3060,15 @@ function renderDashboard() {
   const incData = data.filter(isIncomeEntry);
   const totalIncome = incData.reduce((s, e) => s + e.Amount, 0);
 
+  // Mobile overview uses the same reporting dataset, not a second ledger.
+  const fullExpense = expenseData.reduce((sum,e)=>sum+e.Amount,0);
+  const netCash = data.reduce((sum,e)=>sum+cashDirection(e)*e.Amount,0);
+  const money = v => (v<0?'−':'')+'₹'+fmt(Math.abs(v));
+  document.getElementById('heroCash').textContent=money(netCash);
+  document.getElementById('heroIncome').textContent=money(totalIncome);
+  document.getElementById('heroExpense').textContent=money(fullExpense);
+  const recent=[...data].sort((a,b)=>String(b.Date).localeCompare(String(a.Date))).slice(0,4);
+  document.getElementById('heroRecent').innerHTML=recent.length?recent.map(e=>`<div class="recent-row"><span class="recent-dot" aria-hidden="true">${cashDirection(e)>0?'↙':cashDirection(e)<0?'↗':'↔'}</span><div class="recent-text"><b>${escapeHtml(e.Description||'Transaction')}</b><small>${escapeHtml(e.Date||'')} · ${escapeHtml(TRANSACTION_TYPE_LABELS[e.TransactionType]||e.TransactionType||'Expense')}</small></div><strong class="recent-amount">${money(e.Amount)}</strong></div>`).join(''):'<div class="recent-empty">No transactions in this period.</div>';
   // Summary cards
   const netBalance = totalIncome - grand;
   const noteParts = [];
@@ -4287,19 +4275,7 @@ function parseTallyImportResponse(text) {
   return { status, created:num('CREATED'), altered:num('ALTERED'), deleted:num('DELETED'), ignored:num('IGNORED'), errors:num('ERRORS'), cancelled:num('CANCELLED'), exceptions:num('EXCEPTIONS'), lastVchId:nodeText(doc,['LASTVCHID']), lineErrors, raw:text };
 }
 async function tallyRequest(xml) {
-  const tallyUrl = (tallySettings.url || 'http://localhost:9000').trim();
-  const res = await fetch('/api/tally', {
-    method: 'POST', headers: { 'Content-Type': 'text/xml;charset=utf-8', 'X-Tally-Url': tallyUrl }, body: xml
-  });
-  const rawText = await res.text();
-  if (!res.ok) throw new Error(rawText || `Tally bridge error ${res.status}`);
-  const sanitised = sanitiseXmlForParser(rawText);
-  const text = sanitised.text;
-  const bridgeRemoved = Number(res.headers.get('X-Tally-Xml-Sanitized') || 0) || 0;
-  window.lastTallyXmlSanitisedCount = Math.max(sanitised.removed, bridgeRemoved);
-  const lineError = (text.match(/<LINEERROR>([\s\S]*?)<\/LINEERROR>/i) || [])[1];
-  if (lineError) throw new Error(decodeXml(lineError));
-  return text;
+  throw new Error('Live Tally connection is unavailable in this private Android build.');
 }
 async function testTallyConnection() {
   saveTallySettingsFromUI(true);
@@ -4664,7 +4640,7 @@ function renderTallyPanel() {
 // ============================================================
 
 function exportCSV() {
-  showToast("File import/export is disabled in this Android preview.", "error"); return;
+  showToast("Browser file actions are disabled. Use the native Export CSV or Data snapshot buttons above for supported exports.", "error"); return;
 
   const data = getDashboardEntries();
   const rows = [['Date','Month','Transaction Type','Description','Amount','Party','Account','Debit Ledger','Credit Ledger','Category','Sub Category','Payment Mode','Tax Relevant','Tax Section','Deductible Amount']];
@@ -4675,7 +4651,7 @@ function exportCSV() {
 }
 
 function exportExcel() {
-  showToast("File import/export is disabled in this Android preview.", "error"); return;
+  showToast("Browser file actions are disabled. Use the native Export CSV or Data snapshot buttons above for supported exports.", "error"); return;
 
   if (typeof XLSX === 'undefined') { showToast('SheetJS not loaded. Try refreshing.', 'error'); return; }
   const wb = XLSX.utils.book_new();
@@ -4786,7 +4762,7 @@ function exportExcel() {
 }
 
 function exportJSON() {
-  showToast("File import/export is disabled in this Android preview.", "error"); return;
+  showToast("Browser file actions are disabled. Use the native Export CSV or Data snapshot buttons above for supported exports.", "error"); return;
 
   const backup = {
     version: 3,
@@ -4813,7 +4789,7 @@ function exportJSON() {
 }
 
 function importCSV(input) {
-  showToast("File import/export is disabled in this Android preview.", "error"); return;
+  showToast("Browser file actions are disabled. Use the native Export CSV or Data snapshot buttons above for supported exports.", "error"); return;
 
   const file = input.files[0];
   if (!file) return;
@@ -4848,7 +4824,7 @@ function importCSV(input) {
 }
 
 function importJSON(input) {
-  showToast("File import/export is disabled in this Android preview.", "error"); return;
+  showToast("Browser file actions are disabled. Use the native Export CSV or Data snapshot buttons above for supported exports.", "error"); return;
 
   const file = input.files[0];
   if (!file) return;
@@ -4931,7 +4907,7 @@ function clearAllData() {
 }
 
 function downloadFile(filename, type, content) {
-  showToast("File import/export is disabled in this Android preview.", "error"); return;
+  showToast("Browser file actions are disabled. Use the native Export CSV or Data snapshot buttons above for supported exports.", "error"); return;
 
   const a = document.createElement('a');
   a.href = 'data:' + type + ';charset=utf-8,' + encodeURIComponent(content);
@@ -5118,7 +5094,9 @@ function collectSplitEntries(baseEntry) {
   const panel = document.getElementById('splitPanel');
   if (!panel || panel.style.display === 'none') return [];
   const rows = document.getElementById('splitRows').querySelectorAll('.split-row');
-  if (rows.length === 0) return [];
+  if (rows.length === 0) { showToast('Add split lines or close the split option','error'); return null; }
+  const amounts=Array.from(rows,r=>Number(r.querySelector('input[type=number]')?.value));
+  if(amounts.some(a=>!Number.isFinite(a)||a<=0)||Math.abs(amounts.reduce((a,b)=>a+b,0)-baseEntry.Amount)>0.005){showToast('Each split must be positive and the total must equal the transaction amount','error');return null;}
   const splits = [];
   rows.forEach((r, i) => {
     const descEl = r.querySelector('input[type=text]');
@@ -6126,78 +6104,87 @@ window.addEventListener('DOMContentLoaded', () => {
 
 
 
-<style>
-#suiteFinanceNav{padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--border)}
-#suiteFinanceNav .suite-group-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
-#suiteFinanceNav button{background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 13px;font:600 .76rem system-ui,sans-serif;white-space:nowrap;cursor:pointer}
-#suiteFinanceNav button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
-#suiteFinanceNav select{width:100%;background:var(--surface2);color:var(--text);border:1px solid var(--border);padding:9px;border-radius:10px;font:500 .8rem system-ui,sans-serif}
+<style id="phase4-mobile">
+:root {--bg:#101922;--surface:#172530;--surface2:#203440;--border:#304958;--accent:#62D5EB;--accent2:#FF9295;--green:#5CE4A9;--blue:#85BFFF;--purple:#C6B0FF;--text:#F1F6FA;--muted:#A9BDCA}
+html,body {max-width:100%;margin:0;overflow-x:clip;font-family:system-ui,-apple-system,sans-serif;line-height:1.45}
+.header,.tabs,#suiteFinanceNav {display:none!important}
+.main {width:100%;max-width:100%;padding:12px 14px 90px;min-width:0}
+.panel,.cards,.charts-row,.chart-box,.table-wrap,.form-card,.form-group,.section-header,.data-grid,.data-card,.nw-section,.nw-grid,.monthly-grid,.inv-table-wrap,.tax-summary-grid,.cf-grid,.acct-grid,.recur-grid,.trend-row,.form-grid,.form-grid-3,.tally-card,.tally-grid {min-width:0;max-width:100%}
+.card,.chart-box,.form-card,.acct-card,.nw-section,.data-card,.cf-card,.tax-card,.table-wrap {border-radius:16px;box-shadow:none}
+.card-value,.amount-cell,.nw-total-value,.acct-balance,.month-total,.month-card h3,.ret-metric-value,.journal-line .journal-amount {font-family:system-ui,sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.card-value{font-size:clamp(1.12rem,4.5vw,1.65rem);overflow-wrap:anywhere}
+.btn-primary{background:#62D5EB;color:#102330}.btn-primary:hover{background:#8CE3F4}
+.btn,.filter-select,.period-control,.form-group input,.form-group select,.search-bar {min-height:44px;max-width:100%}
+.btn {white-space:normal;overflow-wrap:anywhere}
+.form-group input,.form-group select,.form-group textarea,.period-control,.search-bar {font-size:16px;min-width:0}
+.suite-period[hidden]{display:none!important}.suite-period{margin:12px 14px 0;border:1px solid var(--border);border-radius:14px;background:var(--surface);overflow:hidden}
+.suite-period>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;min-height:52px;cursor:pointer;font-weight:650;list-style:none}
+.suite-period>summary::-webkit-details-marker{display:none}.suite-period>summary:before{content:'▸';color:var(--accent)}.suite-period[open]>summary:before{content:'▾'}
+.suite-period .period-summary {flex:1;min-width:0;margin:0;text-align:right;width:auto;overflow-wrap:anywhere}
+.suite-period .period-summary span {font-weight:400}
+.reporting-period-bar{padding:12px;gap:8px;border-top:1px solid var(--border);border-bottom:none}
+.reporting-period-title{display:none}.period-date-wrap{min-width:0;flex:1 1 145px;flex-wrap:wrap}.period-date-wrap input{width:100%}
+#reportingPreset{width:100%}.period-date-wrap label{display:block}
+.table-wrap,.inv-table-wrap,.tally-ledger-list,.tally-table-wrap{overflow-x:auto;overscroll-behavior-inline:contain;max-width:100%}
+.fab{right:16px;bottom:16px;background:#62D5EB;color:#102330;width:52px;height:52px}.toast{right:12px;bottom:78px;max-width:calc(100% - 24px)}
+.modal-overlay,.quick-modal-overlay{padding:12px;overflow:auto}.modal,.quick-modal{max-width:100%;max-height:calc(100dvh - 24px);overflow:auto;padding:16px}
+.quick-grid>*{min-width:0}.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:600px){
+.main{padding:12px 12px 88px}.suite-period{margin:10px 12px 0}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:14px 11px}.card-label{font-size:.7rem;letter-spacing:.02em}.card-count{font-size:.7rem}.charts-row{gap:12px}.chart-box{padding:14px}.section-header{gap:8px}.form-card{padding:14px}.bar-label{width:85px;overflow-wrap:anywhere;white-space:normal}.bar-amount{width:65px}.donut-wrap{align-items:center}.form-grid,.form-grid-3,.tally-grid,.tally-ledger-form-grid,.tally-date-row,.data-grid,.monthly-grid,.recur-grid,.trend-row,.nw-grid,.cf-grid,.acct-grid,.tax-summary-grid,.inv-form-card .form-grid{grid-template-columns:minmax(0,1fr)}.entry-wide,.tally-ledger-form-grid .span-2{grid-column:auto}.filters-row .searchable-select-wrap,.searchable-select-wrap,.tally-master-toolbar input[type=search]{width:100%;min-width:0}.split-row{grid-template-columns:1fr 1fr}.nw-input,.income-input{max-width:46%}.period-date-wrap{flex-basis:100%}.journal-line strong{white-space:normal;overflow-wrap:anywhere}.section-subtitle,.insight-item,.nw-row label{overflow-wrap:anywhere}.quick-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+#panel-income [style*="grid-template-columns:1fr 1fr"],#panel-returns [style*="grid-template-columns:1fr 1fr"],#peopleList,.acct-add-form {grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+#panel-income .income-card,#netSummary,#panel-returns [style*="grid-template-columns:1fr 1fr"]>div,#peopleList>div {min-width:0;max-width:100%;overflow-wrap:anywhere}
+#panel-rules .rule-row {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}#panel-rules .rule-row>div{min-width:0}#panel-rules .rule-input{width:100%;min-width:0;max-width:100%;min-height:44px}#panel-rules .rule-row .btn{margin-top:4px!important}
+.net-row{gap:8px;align-items:flex-start}.net-row span{min-width:0;overflow-wrap:anywhere}.net-row span:last-child{text-align:right}
+#panel-returns .empty-state{padding:24px 10px}.acct-add-form>div{min-width:0}
+}
+@media(max-width:340px){.cards{grid-template-columns:1fr}}
+
+[hidden]{display:none!important}
+.main{padding-bottom:18px!important}.fab{display:none!important}.toast{bottom:12px!important}
+.finance-hero{background:linear-gradient(145deg,#143d55,#19556a);border:1px solid #34788d;border-radius:22px;padding:20px;color:#f2fbff;box-shadow:0 10px 30px #07152035;margin-bottom:18px;min-width:0}
+.hero-kicker{font-size:11px;letter-spacing:.12em;color:#a2dbe6;font-weight:700;margin-bottom:15px}.hero-label{font-size:13px;color:#d2e6ef}.hero-value{font-size:clamp(26px,8vw,40px);font-weight:700;line-height:1.2;overflow-wrap:anywhere;margin:4px 0}.hero-caption{font-size:11px;color:#c0d9e3}.hero-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.hero-stats>div{background:#081f3450;border:1px solid #ffffff25;border-radius:12px;padding:11px;min-width:0}.hero-stats span{display:block;font-size:12px;color:#c9dce5}.hero-stats strong{display:block;font-size:18px;margin-top:3px;overflow-wrap:anywhere}.hero-add{width:100%;background:#a6edfa;color:#102d3c;font-weight:700;border-radius:12px}
+.mobile-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0}.mobile-heading h2{font-size:17px;letter-spacing:-.02em}.text-button{background:none;color:var(--accent);border:0;min-height:44px;padding:8px;font:inherit;font-size:13px;cursor:pointer}.recent-list{border:1px solid var(--border);border-radius:16px;background:var(--surface);margin-bottom:16px}.recent-row{display:flex;align-items:center;gap:10px;padding:12px;min-width:0}.recent-row+.recent-row{border-top:1px solid var(--border)}.recent-dot{display:grid;place-items:center;background:var(--surface2);color:var(--accent);border-radius:50%;width:36px;height:36px;flex:none;font-size:19px}.recent-text{min-width:0;flex:1}.recent-text b,.recent-text small{display:block;overflow-wrap:anywhere}.recent-text b{font-size:14px}.recent-text small{font-size:11px;color:var(--muted)}.recent-amount{font-size:14px;max-width:38%;overflow-wrap:anywhere;text-align:right}.recent-empty{padding:18px;color:var(--muted);font-size:13px}
+.mobile-details{border:1px solid var(--border);border-radius:14px;background:var(--surface);margin-bottom:12px;min-width:0}.mobile-details>summary{padding:14px;min-height:48px;cursor:pointer;font-size:14px;font-weight:650}.mobile-details[open]>:not(summary){margin-left:10px;margin-right:10px}.transaction-filters{width:100%;margin:0}.transaction-filters .filters-row{padding-bottom:12px}.ledger-detail-toggle{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--muted);font-size:13px}.ledger-detail-toggle input{width:20px;height:20px;accent-color:var(--accent)}
+#activityFilters{display:flex;flex-direction:column;align-items:stretch;gap:8px}#activityFilters .search-bar{width:100%}#addEntryForm .entry-type-strip,#addEntryForm .entry-form-head p,#entryAccountingBadge{display:none!important}#addEntryForm .entry-form-head{margin-bottom:12px}#inp-amount{font-size:25px;font-weight:650;min-height:58px}#addEntryForm .entry-core-grid{display:flex;flex-direction:column}#addEntryForm .entry-core-grid .form-group:has(#inp-amount){order:-3}#addEntryForm .entry-core-grid .form-group:has(#inp-txtype){order:-2}#addEntryForm .entry-core-grid .form-group:has(#inp-desc){order:-1}#addEntryForm .form-actions .btn-primary{flex:1}#addEntryForm .form-actions{margin-top:18px}.split-row input,.split-row select{min-width:0;max-width:100%;min-height:44px}.split-row button{min-height:44px;min-width:44px}
+@media(max-width:600px){
+#panel-entries .table-wrap{background:transparent;border:0;overflow:visible}#panel-entries .table-wrap table,#panel-entries .table-wrap tbody{display:block;min-width:0;width:100%}#panel-entries .table-wrap thead{display:none}#entryTable tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,auto);gap:5px 10px;margin-bottom:9px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:15px;min-width:0}#entryTable td{padding:0!important;min-width:0;overflow-wrap:anywhere;max-width:100%;white-space:normal!important}#entryTable tr:has(td[colspan]){display:block}#entryTable tr:not(:has(td[colspan])) td:nth-child(1){grid-column:1;grid-row:1;color:var(--muted);font-size:11px}#entryTable td:nth-child(2){grid-column:1;grid-row:3}#entryTable td:nth-child(3){grid-column:1;grid-row:2}#entryTable td:nth-child(4){grid-column:1;grid-row:4;color:var(--muted)}#entryTable td:nth-child(7){grid-column:2;grid-row:2;text-align:right;font-size:15px;max-width:110px}#entryTable td:nth-child(9){grid-column:2;grid-row:3/span 2;display:flex;align-items:center;justify-content:flex-end;gap:2px}#entryTable td:nth-child(5),#entryTable td:nth-child(6),#entryTable td:nth-child(8){display:none}#panel-entries.show-ledger-details #entryTable td:nth-child(5),#panel-entries.show-ledger-details #entryTable td:nth-child(6),#panel-entries.show-ledger-details #entryTable td:nth-child(8){display:block;grid-column:1/-1;grid-row:auto}#panel-entries.show-ledger-details #entryTable td:nth-child(5):before{content:'Debit · ';color:var(--accent)}#panel-entries.show-ledger-details #entryTable td:nth-child(6):before{content:'Credit · ';color:var(--accent)}#entryTable .edit-btn,#entryTable .delete-btn{min-height:44px;min-width:44px;font-size:17px}#entryTable .entry-desc-main{font-size:15px;line-height:1.25}.type-badge{white-space:normal}.pagination{flex-wrap:wrap}
+}
+@media(min-width:601px){#addEntryForm .entry-core-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<script>
+<script id="phase4-native-navigation">
+// The Android icon dock is the only application navigation. A title token keeps it in sync
+// when an existing contextual action changes the HTML panel. No JS bridge is exposed.
 (function(){
- const groups={
-  Home:[['dashboard','Overview']],
-  Transactions:[['entries','Entries'],['income','Income'],['accounts','Accounts']],
-  Wealth:[['networth','Net worth'],['investments','Investments'],['goals','Goals']],
-  Reports:[['monthly','Monthly analysis'],['cashflow','Cash flow'],['tax','Tax'],['returns','Returns analysis']],
-  More:[['recurring','Recurring'],['rules','Rules'],['data','Data'],['tally','Tally'],['people','People']]
+ const valid=new Set(['dashboard','entries','monthly','income','accounts','networth','investments','cashflow','tax','recurring','rules','data','tally','returns','goals','people']);
+ const original=window.switchTab;
+ window.suiteToggleEntry=function(open){const f=document.getElementById('addEntryForm'),btn=document.getElementById('newEntryToggle');const next=typeof open==='boolean'?open:f.hidden;f.hidden=!next;btn.setAttribute('aria-expanded',String(next));btn.textContent=next?'Close':'＋ Add';if(next) f.scrollIntoView({block:'start'});return next;};
+ window.suiteNewTransaction=function(){window.switchTab('entries');window.suiteToggleEntry(true);};
+ const addOriginal=window.addEntry;
+ window.addEntry=function(){const old=entries.length;addOriginal();if(entries.length>old){window.suiteToggleEntry(false);window.scrollTo(0,0);}};
+ window.switchTab=function(id){
+   if(!valid.has(id))return false;
+   const current=document.querySelector('.panel.active');
+   if(current?.id!=='panel-'+id){ original(id);window.scrollTo(0,0); }
+   const details=document.getElementById('suitePeriod');
+   details.hidden=!['dashboard','entries','monthly','income','accounts','cashflow','tax','people','returns'].includes(id);
+   if(details.hidden)details.open=false;
+   document.title='PLS-section:'+id;
+   return true;
  };
- function setup(){
-  const old=document.querySelector('.tabs');
-  if(!old||typeof window.switchTab!=='function') return;
-  const host=document.createElement('nav');
-  host.id='suiteFinanceNav';
-  host.setAttribute('aria-label','Finance navigation');
-  const row=document.createElement('div');row.className='suite-group-row';
-  const select=document.createElement('select');select.setAttribute('aria-label','Choose finance section');
-  host.append(row,select);old.before(host);old.style.display='none';
-  const original=window.switchTab;
-  const buttons={};
-  function sync(id){
-   const group=Object.keys(groups).find(g=>groups[g].some(t=>t[0]===id));
-   if(!group)return;
-   Object.keys(buttons).forEach(g=>buttons[g].setAttribute('aria-pressed',String(g===group)));
-   select.replaceChildren(...groups[group].map(([value,label])=>{
-    const option=document.createElement('option');option.value=value;option.textContent=label;return option;
-   }));
-   select.value=id;select.hidden=groups[group].length===1;
-  }
-  window.switchTab=function(id){const result=original.apply(this,arguments);sync(id);return result;};
-  Object.keys(groups).forEach(g=>{
-   const b=document.createElement('button');b.type='button';
-   const marks={Home:'⌂',Transactions:'⇄',Wealth:'◈',Reports:'▥',More:'⋯'};
-   const mark=document.createElement('span');mark.className='nav-mark';mark.setAttribute('aria-hidden','true');mark.textContent=marks[g];
-   const label=document.createElement('span');label.textContent=g;b.append(mark,label);buttons[g]=b;
-   b.addEventListener('click',()=>window.switchTab(groups[g][0][0]));row.append(b);
-  });
-  select.addEventListener('change',()=>window.switchTab(select.value));
-  const current=document.querySelector('.panel.active');sync(current?current.id.replace('panel-',''):'dashboard');
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+ window.suiteNavigate=function(id){return window.switchTab(id);};
+ // Legacy downloads are unavailable in the Android WebView. Keep users away from nonfunctional controls.
+ const unavailable=()=>showToast('This feature is not available in this private Android build.','warn');
+ window.exportCSV=unavailable;window.exportExcel=unavailable;window.exportJSON=unavailable;
+ window.suiteBack=function(){
+   const open=[...document.querySelectorAll('.modal-overlay:not(.hidden),.quick-modal-overlay:not(.hidden)')].filter(e=>getComputedStyle(e).display!=='none'&&e.id!=='changePwModal');
+   if(open.length){open[open.length-1].classList.add('hidden');return true;}
+   if(document.querySelector('.panel.active')?.id==='panel-entries'&&!document.getElementById('addEntryForm').hidden){window.suiteToggleEntry(false);window.scrollTo(0,0);return true;}
+   if(document.querySelector('.panel.active')?.id!=='panel-dashboard'){window.switchTab('dashboard');return true;}
+   return false;
+ };
 })();
 </script>
-
-
-<style id="phase2-mobile">
-:root {--bg:#101922;--surface:#172530;--surface2:#203440;--border:#304958;--accent:#62D5EB;--accent2:#FF9295;--green:#5CE4A9;--blue:#85BFFF;--purple:#C6B0FF;--text:#F1F6FA;--muted:#A9BDCA}
-body {font-family:system-ui,-apple-system,sans-serif;line-height:1.45}
-.header {position:relative;background:var(--surface);padding:16px 20px;box-shadow:none}
-.header h1,.card-value,.amount-cell,.nw-total-value,.acct-balance,.month-total,.month-card h3,.ret-metric-value,.journal-line .journal-amount {font-family:system-ui,sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
-.header h1{font-size:1.25rem;font-weight:750;color:var(--text)}
-.card,.chart-box,.form-card,.acct-card,.nw-section,.data-card,.cf-card,.tax-card,.table-wrap {border-radius:20px;box-shadow:none}
-.card-value{font-size:clamp(1rem,4.5vw,1.65rem);overflow-wrap:anywhere}
-.btn-primary{background:#62D5EB;color:#102330}.btn-primary:hover{background:#8CE3F4}
-.btn,.filter-select,.period-control,.form-group input,.form-group select,.search-bar {min-height:44px}
-#suiteFinanceNav {padding:8px 14px;border:none;background:var(--surface)}
-#suiteFinanceNav .suite-group-row {position:fixed;z-index:140;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:7px 3px max(7px,env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -8px 24px #0002}
-#suiteFinanceNav .suite-group-row button {border:none;background:transparent;border-radius:14px;padding:5px 1px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:clamp(9px,2.7vw,12px);color:var(--muted)}
-#suiteFinanceNav .suite-group-row button[aria-pressed=true] {background:#62D5EB18;color:var(--accent)}
-#suiteFinanceNav .nav-mark {font-size:23px;line-height:24px}
-#suiteFinanceNav select {min-height:44px;border-radius:12px}
-.main {padding-bottom:100px}.fab{bottom:84px;background:#62D5EB;color:#102330}.toast{bottom:86px}
-@media(max-width:600px){.header{padding:14px}.header-right{width:100%;gap:6px}.main{padding:16px 12px 100px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:14px 11px}.card-label{font-size:.65rem;letter-spacing:.035em}.card-count{font-size:.65rem}.charts-row{gap:12px}.chart-box{padding:15px}.reporting-period-bar{padding:10px 12px}.section-header{gap:6px}.form-card{padding:15px}.table-wrap{max-width:100%}.fab{right:15px}.bar-label{width:90px}.bar-amount{width:70px}.donut-wrap{align-items:center}}
-@media(max-width:340px){.cards{grid-template-columns:1fr}}
-</style>
-
 </body>
 </html>
