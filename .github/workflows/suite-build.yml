@@ -1,0 +1,124 @@
+name: Build four standalone apps (development)
+on:
+  workflow_dispatch:
+    inputs:
+      native_ui:
+        description: Run extra Android emulator navigation tests (disposable test data)
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'tools/**'
+      - 'gradle/**'
+      - '*.gradle'
+      - 'gradle.properties'
+      - 'gradlew'
+      - '.github/workflows/suite-build.yml'
+permissions:
+  contents: read
+jobs:
+  finance-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser test tools
+        run: |
+          python -m pip install playwright==1.52.0
+          python -m playwright install --with-deps chromium
+      - name: Test finance interaction and browser storage
+        run: python tools/finance-ui-test.py --screenshots ui-test-results
+      - name: Save finance browser test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: finance-browser-ui-test
+          path: ui-test-results/
+          if-no-files-found: ignore
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { flavor: health, task: Health, label: PLSHealth }
+          - { flavor: journal, task: Journal, label: PLSJournal }
+          - { flavor: planner, task: Planner, label: PLSTracker }
+          - { flavor: finance, task: Finance, label: PLSFinance }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Finance accounting helper smoke tests
+        run: node tools/finance-smoke.cjs
+      - name: Build and run existing unit tests
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p build-logs
+          bash ./gradlew :app:assemble${{ matrix.task }}Debug :app:test${{ matrix.task }}DebugUnitTest --no-daemon --console=plain --stacktrace 2>&1 | tee build-logs/${{ matrix.label }}.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.label }}-debug
+          path: app/build/outputs/apk/${{ matrix.flavor }}/debug/*.apk
+          if-no-files-found: error
+      - name: Save compiler log even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.label }}-build-log
+          path: build-logs/${{ matrix.label }}.log
+          if-no-files-found: ignore
+      - name: Save unit-test report if available
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.label }}-unit-test-report
+          path: app/build/reports/tests/test${{ matrix.task }}DebugUnitTest/
+          if-no-files-found: ignore
+
+  native-ui:
+    if: github.event_name == 'workflow_dispatch' && inputs.native_ui
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [Health, Journal, Planner, Finance]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run native navigation instrumentation smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: bash ./gradlew :app:connected${{ matrix.task }}DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.dayroutine.app.SuiteNavigationSmokeTest --stacktrace --console=plain
+      - name: Save native test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.task }}-native-ui-report
+          path: app/build/reports/androidTests/connected/
+          if-no-files-found: ignore
