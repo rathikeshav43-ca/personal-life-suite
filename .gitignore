@@ -18,3 +18,10 @@ build-logs/
 # Local UI test outputs
 __pycache__/
 ui-test-results/
+
+# Suite Firebase client configuration (provided by owner or CI secret)
+app/suite-google-services.json
+
+# Local emulator tools
+tools/firebase-profile-test/node_modules/
+tools/firebase-profile-test/package-lock.json

@@ -78,18 +78,30 @@ fun SuiteRoot(act: MainActivity) {
     val v = Repo.version.intValue
     val nav = remember { Nav().apply { tab = when { Suite.health -> Tab.WORKOUT; Suite.journal -> Tab.JOURNAL; Suite.finance -> Tab.MONEY; else -> Tab.TODAY } } }
     var financeSection by rememberSaveable { mutableStateOf("dashboard") }
+    var quickRequest by rememberSaveable { mutableStateOf(0L) }
+    var profileReady by remember { mutableStateOf(SuiteProfile.ready(act)) }
+    var profileVersion by remember { mutableIntStateOf(0) }
+    var accountSetup by remember { mutableStateOf(false) }
+    val accountAllowed = remember(profileVersion,v) { SuiteAccount.mayOpen(act) }
+    // Read only the shared profile after opening a linked app. Offline errors retain the local profile.
+    LaunchedEffect(consent, accountAllowed) {
+        if(consent && accountAllowed && SuiteAccount.bound(act)!=null) {
+            val refreshed=withContext(Dispatchers.IO){runCatching{SuiteAccount.refreshBound(act)}.getOrDefault(false)}
+            if(refreshed && SuiteAccount.mayOpen(act)) { Mods.name=SuiteProfile.name(act);profileVersion++ }
+        }
+    }
     val home = when { Suite.health -> Tab.WORKOUT; Suite.journal -> Tab.JOURNAL; Suite.finance -> Tab.MONEY; else -> Tab.TODAY }
     val dark = when (remember(v) { Repo.settings().str("theme", "system") }) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
     val view = LocalView.current
     SideEffect {
         WindowCompat.getInsetsController(act.window, view).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
-        if (Suite.finance || Suite.health || Suite.journal) act.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (Suite.finance || Suite.health || Suite.journal || SuiteAccount.bound(act)!=null) act.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
     val launch = act.launch.value
-    LaunchedEffect(launch, consent) {
-        if (launch != null && consent) {
+    LaunchedEffect(launch, consent, accountAllowed) {
+        if (launch != null && consent && accountAllowed) {
             nav.more = null
-            handleLaunch(launch, nav)
+            if(Suite.finance && launch.substringBefore('|')=="financeQuick") {nav.tab=Tab.MONEY;financeSection="entries";quickRequest=System.nanoTime()} else handleLaunch(launch, nav)
             if (!tabOn(nav.tab)) { nav.tab = home; nav.more = null }
             if (Suite.health && nav.workoutLog != null) { nav.tab = Tab.MORE; nav.more = "fitness" }
             act.launch.value = null
@@ -99,6 +111,15 @@ fun SuiteRoot(act: MainActivity) {
         val p = LocalPal.current
         if (!consent) {
             Scaffold(containerColor=p.bg) { pad -> Box(Modifier.padding(pad).fillMaxSize()) { ConsentGate(act) { consent = true; act.enableSuiteAfterConsent() } } }
+            return@AppTheme
+        }
+        if (!accountAllowed || accountSetup) {
+            Scaffold(containerColor=p.bg) { pad -> Box(Modifier.padding(pad).fillMaxSize()) {
+                SuiteAccountScreen(act,!accountAllowed) {
+                    accountSetup=false;profileReady=SuiteProfile.ready(act);profileVersion++
+                    if(SuiteAccount.mayOpen(act))act.enableSuiteAfterConsent()
+                }
+            } }
             return@AppTheme
         }
         // One process-level device-authenticated session, never a screen-local flag.
@@ -111,29 +132,33 @@ fun SuiteRoot(act: MainActivity) {
             } }
             return@AppTheme
         }
+        if(!profileReady) {
+            Scaffold(containerColor=p.bg) { pad -> Box(Modifier.padding(pad).fillMaxSize()) { SuiteProfileScreen(true,onAccount={accountSetup=true}){profileReady=true;profileVersion++} } }
+            return@AppTheme
+        }
         var sheet by remember { mutableStateOf<String?>(null) }
         fun goHome() { nav.tab = home; nav.more = null; nav.journalView="entries"; nav.journalEntry=null; if(Suite.finance) financeSection="dashboard" }
         fun route(tab: Tab, sub: String? = null) { nav.tab = tab; nav.more = sub; sheet=null }
         val links = when {
             Suite.health -> listOf(Triple("Overview", Tab.WORKOUT, null), Triple("Fitness & nutrition", Tab.MORE,"fitness"), Triple("Medicine log", Tab.MORE,"medicine"), Triple("Medicine schedules & stock",Tab.MORE,"medicineSchedule"), Triple("Vital measurements",Tab.MORE,"vitals"), Triple("Hydration",Tab.MORE,"hydration"), Triple("Sleep diary",Tab.MORE,"sleep"), Triple("Symptoms",Tab.MORE,"symptoms"), Triple("Appointments",Tab.MORE,"appointments"), Triple("Medical records",Tab.MORE,"medicalRecords"))
             Suite.journal -> listOf(Triple("Journal",Tab.JOURNAL,null),Triple("Import daily activity",Tab.MORE,"journalImport"))
-            Suite.planner -> listOf(Triple("Today & tracking",Tab.TODAY,null),Triple("Calendar",Tab.CALENDAR,null),Triple("Focus studio",Tab.MORE,"focus"),Triple("Habits",Tab.MORE,"habits"),Triple("Routine templates",Tab.MORE,"sched"),Triple("Insights",Tab.MORE,"rep"),Triple("Alarm settings",Tab.MORE,"settings"))
+            Suite.planner -> listOf(Triple("Today & tracking",Tab.TODAY,null),Triple("Calendar",Tab.CALENDAR,null),Triple("Focus studio",Tab.MORE,"focus"),Triple("To-do list",Tab.MORE,"tasks"),Triple("Habits",Tab.MORE,"habits"),Triple("Routine templates",Tab.MORE,"sched"),Triple("Insights",Tab.MORE,"rep"),Triple("Alarm settings",Tab.MORE,"settings"))
             else -> emptyList()
         }
         val cur = if (tabOn(nav.tab)) nav.tab else home
         val sub = if(cur==Tab.MORE) nav.more else null
-        val title = when { Suite.finance && cur==Tab.MONEY -> SuiteNavigation.financeLabel(financeSection); Suite.journal && cur==Tab.JOURNAL -> when(nav.journalView){"calendar"->"Journal calendar";"photos"->"Memories";"tags"->"Tags";else->"Journal"}; cur==Tab.MORE -> links.firstOrNull { it.third==sub && sub!=null }?.first ?: if(sub=="legal") "Terms & privacy" else "Settings"; else -> links.firstOrNull { it.second==cur }?.first ?: Suite.title }
+        val title = when { Suite.finance && cur==Tab.MONEY -> SuiteNavigation.financeLabel(financeSection); Suite.journal && cur==Tab.JOURNAL -> when(nav.journalView){"calendar"->"Journal calendar";"photos"->"Memories";"tags"->"Tags";else->"Journal"}; cur==Tab.MORE -> links.firstOrNull { it.third==sub && sub!=null }?.first ?: if(sub=="legal") "Terms & privacy" else if(sub=="ownerProfile") "Your profile" else if(sub=="account") "Shared account" else "Settings"; else -> links.firstOrNull { it.second==cur }?.first ?: Suite.title }
         val active = when {
             Suite.finance -> if(cur==Tab.MONEY) SuiteNavigation.financeGroup(financeSection) else "Tools"
             Suite.health -> when(sub){"fitness"->"Fitness";"medicine","medicineSchedule"->"Medicines";"vitals","hydration","sleep","symptoms"->"Vitals";else->if(cur==home)"Home" else "More"}
             Suite.journal -> if(cur==Tab.JOURNAL) when(nav.journalView){"calendar"->"Calendar";"photos"->"Memories";"tags"->"More";else->"Journal"} else "More"
-            else -> when(cur){Tab.TODAY->"Today";Tab.CALENDAR->"Calendar";else->if(sub=="focus")"Focus" else "More"}
+            else -> when(cur){Tab.TODAY->"Today";Tab.CALENDAR->"Calendar";else->when(sub){"focus"->"Focus";"tasks"->"Tasks";else->"More"}}
         }
         val items=when {
             Suite.finance->listOf("Home" to Ico.today,"Transactions" to Ico.money,"Wealth" to Ico.insights,"Reports" to Ico.journal,"Tools" to Ico.more)
             Suite.health->listOf("Home" to Ico.today,"Fitness" to Ico.workout,"Medicines" to Ico.medicine,"Vitals" to Ico.insights,"More" to Ico.more)
             Suite.journal->listOf("Journal" to Ico.journal,"Calendar" to Ico.calendar,"Memories" to Ico.image,"More" to Ico.more)
-            else->listOf("Today" to Ico.today,"Calendar" to Ico.calendar,"Focus" to Ico.focus,"More" to Ico.more)
+            else->listOf("Today" to Ico.today,"Calendar" to Ico.calendar,"Tasks" to Ico.tasks,"Focus" to Ico.focus,"More" to Ico.more)
         }
         fun journalView(id:String) { nav.journalEntry=null; nav.journalView=id; route(Tab.JOURNAL) }
         fun pickGroup(group:String) {
@@ -141,7 +166,7 @@ fun SuiteRoot(act: MainActivity) {
                 Suite.finance -> if(group=="Home")goHome() else sheet=group
                 Suite.health -> when(group){"Home"->goHome();"Fitness"->route(Tab.MORE,"fitness");else->sheet=group}
                 Suite.journal -> when(group){"Journal"->journalView("entries");"Calendar"->journalView("calendar");"Memories"->journalView("photos");else->sheet=group}
-                else -> when(group){"Today"->route(Tab.TODAY);"Calendar"->route(Tab.CALENDAR);"Focus"->route(Tab.MORE,"focus");else->sheet=group}
+                else -> when(group){"Today"->route(Tab.TODAY);"Calendar"->route(Tab.CALENDAR);"Focus"->route(Tab.MORE,"focus");"Tasks"->route(Tab.MORE,"tasks");else->sheet=group}
             }
         }
         val editor=Suite.journal && cur==Tab.JOURNAL && nav.journalEntry!=null
@@ -150,7 +175,7 @@ fun SuiteRoot(act: MainActivity) {
             if(sheet!=null)sheet=null else goHome()
         }
         Scaffold(containerColor=p.bg, topBar={
-            if(!editor) TopAppBar(title={Text(title,fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis)},colors=TopAppBarDefaults.topAppBarColors(containerColor=p.sf,titleContentColor=p.tx))
+            if(!editor) TopAppBar(title={Column {Text(title,fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis);if(cur==home && sub==null){val n=remember(profileVersion,v){SuiteProfile.name(act)};if(n.isNotBlank())Text(n,style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)}}},colors=TopAppBarDefaults.topAppBarColors(containerColor=p.sf,titleContentColor=p.tx))
         }, bottomBar={
             if(!editor && !journalLocked && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)==0) SuiteDock(items,active,::pickGroup)
         }) { pad -> Box(Modifier.padding(pad).consumeWindowInsets(pad).imePadding().fillMaxSize(),contentAlignment=Alignment.TopCenter) {
@@ -160,8 +185,8 @@ fun SuiteRoot(act: MainActivity) {
                     Tab.CALENDAR -> CalendarScreen(act,nav)
                     Tab.JOURNAL -> JournalScreen(act,nav)
                     Tab.WORKOUT -> HealthOverview { page -> route(Tab.MORE,when(page){"train"->"fitness";"meds"->"medicine";else->page}) }
-                    Tab.MONEY -> FinancePreview(act,financeSection,sheet!=null){id->if(SuiteNavigation.financeValid(id))financeSection=id}
-                    Tab.MORE -> key(sub,dark) { SuiteMore(act,nav,dark,goHome={goHome()}) }
+                    Tab.MONEY -> FinancePreview(act,financeSection,sheet!=null,quickRequest,{quickRequest=0L}){id->if(SuiteNavigation.financeValid(id))financeSection=id}
+                    Tab.MORE -> key(sub,dark) { if(sub=="ownerProfile") SuiteProfileScreen(false,onAccount={route(Tab.MORE,"account")}){profileVersion++;goHome()} else if(sub=="account") SuiteAccountScreen(act,false){profileReady=SuiteProfile.ready(act);profileVersion++;if(SuiteAccount.mayOpen(act))act.enableSuiteAfterConsent();goHome()} else SuiteMore(act,nav,dark,goHome={goHome()}) }
                 }
             }
         } }
@@ -184,6 +209,8 @@ fun SuiteRoot(act: MainActivity) {
                     }
                     if(group=="More" || group=="Tools") {
                         HorizontalDivider(Modifier.padding(vertical=8.dp))
+                        SuiteMenuRow("Your profile",sub=="ownerProfile","route_ownerProfile"){route(Tab.MORE,"ownerProfile")}
+                        SuiteMenuRow("Shared account",sub=="account","route_account"){route(Tab.MORE,"account")}
                         SuiteMenuRow("Settings & appearance",cur==Tab.MORE && sub==null,"route_preferences"){route(Tab.MORE)}
                         SuiteMenuRow("Terms & privacy",sub=="legal","route_legal"){route(Tab.MORE,"legal")}
                         if(Suite.finance) SuiteMenuRow("Lock finance",false,"finance_lock"){sheet=null;Lock.unlocked.value=false}
@@ -224,6 +251,7 @@ private fun SuiteMore(act: MainActivity, nav: Nav, dark: Boolean, goHome: () -> 
     when(nav.more) {
         "fitness" -> WorkoutScreen(act,nav)
         "habits" -> HabitsScreen()
+        "tasks" -> PlannerTasksScreen()
         "medicine" -> MedicineLog()
         "medicineSchedule" -> MedicineScheduleScreen()
         "hydration", "sleep", "symptoms", "appointments" -> HealthRecordScreen(nav.more!!)
@@ -247,7 +275,7 @@ private fun SuiteMore(act: MainActivity, nav: Nav, dark: Boolean, goHome: () -> 
 
 /** Local preview only. No JavaScript bridge and no remote resources. Device authentication is required. */
 @Composable
-private fun FinancePreview(act: MainActivity, section: String, drawerOpen: Boolean, onSection: (String) -> Unit) {
+private fun FinancePreview(act: MainActivity, section: String, drawerOpen: Boolean, quickRequest:Long, onQuickOpened:()->Unit, onSection: (String) -> Unit) {
     val p = LocalPal.current
     var pendingCsv by remember { mutableStateOf<String?>(null) }
     var pendingSnapshot by remember { mutableStateOf<String?>(null) }
@@ -263,11 +291,38 @@ private fun FinancePreview(act: MainActivity, section: String, drawerOpen: Boole
     val snapshotPicker=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> val text=pendingSnapshot;pendingSnapshot=null;writeExport(uri,text) }
     var web by remember { mutableStateOf<WebView?>(null) }
     var ready by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
+    val templatePicker=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { uri ->
+        if(uri!=null) exportScope.launch {
+            val ok=withContext(Dispatchers.IO) { runCatching { act.assets.open("finance_import_template.xlsx").use { src -> act.contentResolver.openOutputStream(uri,"wt")?.use { dst -> src.copyTo(dst) } ?: error("No output stream") } }.isSuccess }
+            toast(act,if(ok) "Excel template saved" else "Could not save template")
+        }
+    }
+    val importPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if(uri!=null && Lock.unlocked.value) exportScope.launch {
+            importing=true
+            val parsed=withContext(Dispatchers.IO) { runCatching {
+                val rows=act.contentResolver.openInputStream(uri)?.use { FinanceWorkbook.read(it) } ?: error("Cannot open workbook")
+                JSONArray().apply { rows.forEach { row -> put(JSONArray(row)) } }.toString()
+            } }
+            importing=false
+            if(Lock.unlocked.value && ready) {
+                parsed.onSuccess { payload -> web?.evaluateJavascript("window.suitePreviewExcel&&suitePreviewExcel(JSON.parse("+JSONObject.quote(payload)+"))",null) }
+                    .onFailure { toast(act,it.message?.take(180) ?: "Invalid Excel workbook") }
+            }
+        }
+    }
+
     val sectionCallback by rememberUpdatedState(onSection)
     LaunchedEffect(ready,section) { if(ready) web?.evaluateJavascript("window.suiteNavigate&&suiteNavigate("+JSONObject.quote(section)+")",null) }
+    LaunchedEffect(ready,quickRequest) { if(ready && quickRequest!=0L) web?.evaluateJavascript("(function(){if(typeof openQuickAdd!=='function')return false;openQuickAdd();return true})()") { result -> if(result=="true")onQuickOpened() } }
     Column(Modifier.fillMaxSize()) {
         if(section=="data") {
         Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(enabled=ready&&!importing,onClick={templatePicker.launch("PLS_Finance_Import_Template.xlsx")},modifier=Modifier.weight(1f)){Text("↓ Excel template")}
+                Button(enabled=ready&&!importing,onClick={importPicker.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))},modifier=Modifier.weight(1f)){Text(if(importing) "Reading…" else "↑ Import Excel")}
+            }
             OutlinedButton(enabled=ready&&pendingCsv==null&&pendingSnapshot==null,onClick={
                 confirm(act,"Export all transactions as unencrypted CSV? Choose a private destination.","Export") {
                 web?.evaluateJavascript("JSON.stringify(typeof entries !== 'undefined' ? entries.map(e=>({date:e.Date,type:e.TransactionType,description:e.Description,amount:e.Amount,account:e.Account,category:e.Category,person:e.Person})) : [])") { raw ->
@@ -288,7 +343,7 @@ private fun FinancePreview(act: MainActivity, section: String, drawerOpen: Boole
             },modifier=Modifier.fillMaxWidth()){Text("Export transactions (CSV)")}
             OutlinedButton(enabled=ready&&pendingCsv==null&&pendingSnapshot==null,onClick={
                 confirm(act,"Export an unencrypted financial data snapshot? Choose a private destination. This is an export for inspection, not a tested restore file.","Export") {
-                    web?.evaluateJavascript("JSON.stringify({format:'pls-finance-snapshot-v1',exportedAt:new Date().toISOString(),data:Object.fromEntries(['ft_entries_v2','ft_investments_v1','ft_recurring_v1','ft_rules_v1','ft_nw_history_v1','ft_accounts_v1','ft_month_overrides_v1','ft_var_income_v1','ft_trash_v1','ft_people_v1','ft_income_v2','ft_networth_v1','ft_goals_v1','ft_reporting_period_v1','ft_tally_ledger_masters_v2','ft_custom_subcategories_v1'].map(k=>[k,localStorage.getItem(k)]))})") { raw ->
+                    web?.evaluateJavascript("JSON.stringify({format:'pls-finance-snapshot-v1',exportedAt:new Date().toISOString(),data:Object.fromEntries(['ft_entries_v2','ft_investments_v1','ft_recurring_v1','ft_rules_v1','ft_nw_history_v1','ft_accounts_v1','ft_month_overrides_v1','ft_var_income_v1','ft_trash_v1','ft_people_v1','ft_income_v2','ft_networth_v1','ft_goals_v1','ft_reporting_period_v1','ft_tally_ledger_masters_v2','ft_custom_subcategories_v1','ft_holding_register_v1','ft_insurance_register_v1'].map(k=>[k,localStorage.getItem(k)]))})") { raw ->
                         if(!Lock.unlocked.value)return@evaluateJavascript
                         val text=runCatching { JSONObject(JSONTokener(raw).nextValue() as String).toString(2) }.getOrNull()
                         if(text==null)toast(act,"Could not prepare snapshot") else {pendingSnapshot=text;snapshotPicker.launch("pls-finance-snapshot.json")}
@@ -296,7 +351,7 @@ private fun FinancePreview(act: MainActivity, section: String, drawerOpen: Boole
                 }
             },modifier=Modifier.fillMaxWidth()){Text("Export data snapshot (JSON)")}
         }
-        Text("Unencrypted exports. Restore and live Tally are unavailable.",modifier=Modifier.padding(horizontal=12.dp,vertical=3.dp),color=p.mu,style=MaterialTheme.typography.bodySmall)
+        Text("Unencrypted exports. Excel imports are previewed before saving. Restore and live Tally are unavailable.",modifier=Modifier.padding(horizontal=12.dp,vertical=3.dp),color=p.mu,style=MaterialTheme.typography.bodySmall)
         }
     AndroidView(modifier = Modifier.weight(1f).fillMaxWidth(), factory = { c ->
         WebView(c).apply {

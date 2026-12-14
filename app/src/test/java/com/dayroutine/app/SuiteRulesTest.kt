@@ -31,6 +31,14 @@ class SuiteRulesTest {
         assertEquals(7,SuiteRules.partialMinutes(15))
         assertEquals(30,SuiteRules.partialMinutes(60))
     }
+    @Test fun taskFilters() {
+        val today=java.time.LocalDate.of(2026,12,14)
+        assertTrue(SuiteRules.taskMatches("Today",false,today.minusDays(1),today))
+        assertFalse(SuiteRules.taskMatches("Today",true,today,today))
+        assertFalse(SuiteRules.taskMatches("Today",false,today.plusDays(1),today))
+        assertTrue(SuiteRules.taskMatches("Open",false,null,today))
+        assertTrue(SuiteRules.taskMatches("Completed",true,null,today))
+    }
     @Test fun spreadsheetEscaping() {
         assertEquals("\"a,\"\"b\"\"\"",SuiteRules.csvCell("a,\"b\""))
         assertEquals("\"'=1+1\"",SuiteRules.csvCell("=1+1"))

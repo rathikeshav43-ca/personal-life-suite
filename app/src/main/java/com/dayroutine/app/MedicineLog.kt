@@ -69,11 +69,18 @@ fun MedicineLog() {
                     Text("${r.str("name")} · ${r.str("dose")}", color = p.tx)
                     Text("${r.str("status")} · ${r.str("recordedAt").replace('T', ' ').take(16)}", color = p.mu)
                     if (r.str("note").isNotBlank()) Text(r.str("note"), color = p.tx)
+                    if(Suite.health && r.str("status")!="Taken") TextButton(onClick={ shareHealthRecord(ctx,"Medicine check · ${r.str("recordedAt").replace('T',' ').take(16)}\n${r.str("name")} · ${r.str("dose")} · ${r.str("status")}") }){Text("Share with caregiver")}
                     TextButton(onClick = { confirm(ctx, "Delete this dose record?", "Delete") {
                         persist(records.filter { it.str("id") != r.str("id") })
                     } }) { Text("Delete record") }
                 }
             }
         }
+    }
+}
+
+internal fun shareHealthRecord(c:Context,text:String) {
+    confirm(c,"Share this health information with someone you choose? It is not an automatic alert.\n\n$text","Share") {
+        runCatching { c.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,text),"Share health record")) }.onFailure{toast(c,"No sharing app available")}
     }
 }

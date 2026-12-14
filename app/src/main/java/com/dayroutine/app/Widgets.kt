@@ -31,8 +31,8 @@ object Widgets {
 
     private fun off(c: Context, mgr: AppWidgetManager, ids: IntArray, layout: Int, what: String, open: String) {
         val rv = RemoteViews(c.packageName, layout)
-        rv.setTextViewText(R.id.w_title, "$what is turned off")
-        rv.setTextViewText(R.id.w_sub, "Turn it on in More › Profile & features")
+        rv.setTextViewText(R.id.w_title, if(what=="Account") "Sign in to continue" else "$what is turned off")
+        rv.setTextViewText(R.id.w_sub, if(what=="Account") "Open the app to sign in" else "Turn it on in More › Profile & features")
         rv.setTextViewText(R.id.w_next, "")
         rv.setViewVisibility(R.id.w_btn, View.GONE)
         rv.setOnClickPendingIntent(R.id.w_root, open(c, 7800, open))
@@ -42,6 +42,7 @@ object Widgets {
     // ------------------------------------------------------------ routine
     fun routine(c: Context, mgr: AppWidgetManager, ids: IntArray) {
         Repo.ready(c)
+        if (!SuiteAccount.mayOpen(c)) { off(c,mgr,ids,R.layout.widget_routine,"Account","today");return }
         if (!Mods.on("routine")) { off(c, mgr, ids, R.layout.widget_routine, "Routine", "more"); return }
         val rv = RemoteViews(c.packageName, R.layout.widget_routine)
         val today = LocalDate.now()
@@ -76,6 +77,7 @@ object Widgets {
     }
 
     fun done(c: Context, i: Intent) {
+        if(!SuiteAccount.mayOpen(c)) return
         Repo.ready(c)
         val d = try { LocalDate.parse(i.getStringExtra("date")) } catch (e: Exception) { return }
         val id = i.getStringExtra("id") ?: return
@@ -87,6 +89,7 @@ object Widgets {
     // ------------------------------------------------------------ journal
     fun journal(c: Context, mgr: AppWidgetManager, ids: IntArray) {
         Repo.ready(c)
+        if (!SuiteAccount.mayOpen(c)) { off(c,mgr,ids,R.layout.widget_journal,"Account","journal");return }
         if (!Mods.on("journal")) { off(c, mgr, ids, R.layout.widget_journal, "Journal", "more"); return }
         val rv = RemoteViews(c.packageName, R.layout.widget_journal)
         val today = LocalDate.now()
@@ -116,6 +119,7 @@ object Widgets {
     // ------------------------------------------------------------ workout
     fun gym(c: Context, mgr: AppWidgetManager, ids: IntArray) {
         Repo.ready(c); W.ready(c)
+        if (!SuiteAccount.mayOpen(c)) { off(c,mgr,ids,R.layout.widget_gym,"Account","workout");return }
         if (!Mods.on("workout")) { off(c, mgr, ids, R.layout.widget_gym, "Workout", "more"); return }
         val rv = RemoteViews(c.packageName, R.layout.widget_gym)
         rv.setOnClickPendingIntent(R.id.w_root, open(c, 7830, "workout"))

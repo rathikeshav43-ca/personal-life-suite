@@ -30,6 +30,7 @@ class SuiteNavigationSmokeTest {
         val inst = InstrumentationRegistry.getInstrumentation()
         val context = inst.targetContext
         check(SuiteConsent.accept(context))
+        check(SuiteProfile.skip(context))
         if (Suite.planner || Suite.journal || Suite.health) {
             android.os.ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")).use { it.readBytes() }
         }
@@ -64,7 +65,7 @@ class SuiteNavigationSmokeTest {
                 }
                 Suite.planner -> {
                     visible("dock_Today"); visible("day_${LocalDate.now()}")
-                    click("dock_Calendar"); click("dock_Focus"); click("dock_More"); click("route_habits"); click("dock_Today")
+                    click("dock_Calendar"); click("dock_Tasks"); visible("task_add"); click("dock_Focus"); click("dock_More"); click("route_habits"); click("dock_Today")
                 }
             }
         }
@@ -75,6 +76,7 @@ class SuiteNavigationSmokeTest {
         val inst = InstrumentationRegistry.getInstrumentation()
         val context = inst.targetContext
         check(SuiteConsent.accept(context))
+        check(SuiteProfile.skip(context))
         android.os.ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")).use { it.readBytes() }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             fun click(tag: String) { rule.onNodeWithTag(tag).assertIsDisplayed().performClick(); rule.waitForIdle() }
@@ -104,6 +106,16 @@ class SuiteNavigationSmokeTest {
                     val d=LocalDate.now().minusDays(1)
                     click("day_$d"); rule.onNodeWithTag("day_$d").assertIsSelected()
                     click("dock_Calendar"); click("dock_Today"); rule.onNodeWithTag("day_$d").assertIsSelected()
+                    click("dock_Tasks"); click("task_add")
+                    val taskTitle="UI task ${System.nanoTime()}"
+                    rule.onNodeWithTag("task_title").performTextInput(taskTitle)
+                    rule.onNodeWithTag("task_save").performClick(); rule.waitForIdle()
+                    rule.onNodeWithText(taskTitle).assertIsDisplayed()
+                    inst.runOnMainSync { check(PlannerTasks.read(context).any{it.title==taskTitle && !it.done}) }
+                    val taskId=PlannerTasks.read(context).first{it.title==taskTitle}.id
+                    click("task_check_$taskId"); rule.onNodeWithText("Completed").performClick(); rule.waitForIdle()
+                    rule.onNodeWithText(taskTitle).assertIsDisplayed()
+                    inst.runOnMainSync {check(PlannerTasks.read(context).first{it.id==taskId}.done)}
                 }
                 Suite.journal -> {
                     val d=LocalDate.now().minusDays(1)

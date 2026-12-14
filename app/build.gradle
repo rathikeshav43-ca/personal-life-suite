@@ -11,8 +11,8 @@ android {
         applicationId 'com.dayroutine.app'
         minSdk 26
         targetSdk 34
-        versionCode 19
-        versionName '16.1-dev'
+        versionCode 22
+        versionName '17.0-dev'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         // Emergency-vault server settings. CI writes app/google-services.json (fetched with a short-lived
@@ -26,13 +26,28 @@ android {
         buildConfigField 'String', 'FB_APP_ID', "\"${fbClient?.client_info?.mobilesdk_app_id ?: ''}\""
         buildConfigField 'String', 'FB_API_KEY', "\"${fbClient?.api_key?.getAt(0)?.current_key ?: ''}\""
     }
-    flavorDimensions 'product'
+    // Separate configuration from the legacy emergency vault. Optional in local-only CI builds.
+    def suiteConfigFile = file('suite-google-services.json')
+    def suiteConfig = suiteConfigFile.exists() ? new groovy.json.JsonSlurper().parseText(suiteConfigFile.text) : null
+    if (suiteConfig != null && !suiteConfig.project_info?.project_id) throw new GradleException('Suite Firebase project ID missing')
+    flavorDimensions 'product' 
     productFlavors {
         legacy { dimension 'product'; manifestPlaceholders = [suiteLabel: 'Life Manager'] }
         health { dimension 'product'; applicationIdSuffix '.health'; manifestPlaceholders = [suiteLabel: 'PLS Health Assistant'] }
         journal { dimension 'product'; applicationIdSuffix '.journal'; manifestPlaceholders = [suiteLabel: 'PLS Journal'] }
         planner { dimension 'product'; applicationIdSuffix '.planner'; manifestPlaceholders = [suiteLabel: 'PLS Personal Tracker'] }
         finance { dimension 'product'; applicationIdSuffix '.finance'; manifestPlaceholders = [suiteLabel: 'PLS Finance'] }
+    }
+    productFlavors.all { flavor ->
+        def packageId = 'com.dayroutine.app' + (flavor.name == 'legacy' ? '' : '.' + flavor.name)
+        def client = flavor.name == 'legacy' ? null : suiteConfig?.client?.find { it?.client_info?.android_client_info?.package_name == packageId }
+        if (suiteConfig != null && flavor.name != 'legacy' && (!client?.client_info?.mobilesdk_app_id || !client?.api_key?.getAt(0)?.current_key)) {
+            throw new GradleException('Missing suite Firebase client: ' + packageId)
+        }
+        // JSON quoting gives valid Java string literals and avoids interpolating raw config into code.
+        flavor.buildConfigField 'String', 'SUITE_FB_PROJECT', groovy.json.JsonOutput.toJson(client != null ? suiteConfig.project_info.project_id : '')
+        flavor.buildConfigField 'String', 'SUITE_FB_APP_ID', groovy.json.JsonOutput.toJson(client?.client_info?.mobilesdk_app_id ?: '')
+        flavor.buildConfigField 'String', 'SUITE_FB_API_KEY', groovy.json.JsonOutput.toJson(client?.api_key?.getAt(0)?.current_key ?: '')
     }
     buildTypes {
         debug { }

@@ -1225,6 +1225,10 @@
   <!-- ===================== NET WORTH PANEL ===================== -->
   <div id="panel-networth" class="panel">
     <div class="cards" id="nwSummaryCards" style="margin-bottom:20px"></div>
+    <details class="form-card" id="holdingRegister"><summary style="font-size:16px;font-weight:650;padding:8px 0;cursor:pointer">Asset holding register</summary>
+      <p class="text-muted" style="font-size:14px;margin:8px 0">Manual cost and valuation register. Property is shown at historical cost; market-linked values require a manually entered price and valuation date. These are supporting records, not additions to the existing net-worth totals.</p>
+      <div id="holdingList"></div><button class="icon-action" aria-label="Add asset holding" onclick="suiteRegisterEdit('holdings')">+</button>
+    </details>
     <div class="nw-grid">
       <div class="nw-section assets">
         <h3>Assets</h3>
@@ -1429,7 +1433,7 @@
     </div>
     <div class="data-grid">
       <div class="data-card"><h3>Recently deleted</h3><p>Review or restore the most recently deleted transactions.</p><button class="btn btn-ghost" onclick="openTrash()">Open trash</button></div>
-      <div class="data-card"><h3>Import and restore</h3><p>CSV and JSON exports are above. Excel, import, and backup restoration are not available in this private build.</p></div>
+      <div class="data-card"><h3>Excel bulk import</h3><p>Download the Excel template using the button above, fill the Transactions sheet, and select Import Excel. Review all rows before saving. Existing entries are never overwritten. Transfers, journal adjustments and backup restoration are not supported by this import.</p></div>
       <div class="data-card">
         <h3>⚠️ Clear All Data</h3>
         <p>Permanently delete all entries, investments, net worth, rules, and settings. This cannot be undone.</p>
@@ -1716,6 +1720,10 @@
     </div>
 
     <div class="goals-summary-cards" id="goalsSummaryCards"></div>
+    <details class="form-card" id="insuranceRegister"><summary style="font-size:16px;font-weight:650;padding:8px 0;cursor:pointer">Insurance & coverage planning</summary>
+      <p class="text-muted" style="font-size:14px;margin:8px 0">Record actual coverage and your own coverage target per policy. A gap is a comparison only, not a recommended sum insured. Do not add limits across overlapping policies or incompatible coverage types.</p>
+      <div id="insuranceList"></div><button class="icon-action" aria-label="Add insurance policy" onclick="suiteRegisterEdit('insurance')">+</button>
+    </details>
 
     <!-- Add Goal Form -->
     <div class="goal-form-card">
@@ -1830,6 +1838,7 @@
             <option value="Friend">Friend</option>
             <option value="Family">Family</option>
             <option value="Colleague">Colleague</option>
+            <option value="Company">Company / Employer</option>
             <option value="Other">Other</option>
           </select>
         </div>
@@ -1844,6 +1853,12 @@
       </div>
     </div>
 
+    <div class="form-card" id="claimPanel">
+      <h2>Reimbursement claims</h2>
+      <p class="text-muted" style="font-size:14px;margin-bottom:12px">Record an employer-paid-back expense as Recoverable Paid, with its company or party. Do not enter the same payment again as personal expenditure. Receipts recorded here reduce that specific claim, not personal income. Existing unlinked recoveries are not automatically matched.</p>
+      <button class="btn btn-primary" id="newClaimBtn" onclick="suiteNewClaim()">＋ New claim</button>
+      <div id="claimList" style="margin-top:12px"></div>
+    </div>
     <!-- People list + ledger -->
     <div id="peopleList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-bottom:28px"></div>
 
@@ -1994,7 +2009,7 @@ const TRANSACTION_TYPE_LABELS = {
   Loan_Given: 'Money Given / Advance', Loan_Recovery: 'Money Recovered', Loan_Received: 'Borrowing Received', Loan_Repayment: 'Borrowing Repaid'
 };
 const PERSONAL_EXPENSE_TYPES = new Set(['Expense']);
-const PERSON_REQUIRED_TYPES = new Set(['Loan_Given','Loan_Recovery','Loan_Received','Loan_Repayment']);
+const PERSON_REQUIRED_TYPES = new Set(['Reimbursement','Loan_Given','Loan_Recovery','Loan_Received','Loan_Repayment']);
 const MONEY_MOVEMENT_TYPES = new Set(['Loan_Given','Loan_Recovery','Loan_Received','Loan_Repayment','Journal']);
 const NON_EXPENSE_DEFAULTS = {
   Income: ['Miscellaneous','Other / uncategorised'],
@@ -2840,6 +2855,7 @@ function populateAccountDropdowns() {
 }
 
 function clearForm() {
+  document.querySelectorAll('#addEntryForm .party-create').forEach(x=>{x.hidden=true;x.querySelector('input').value='';});
   classificationManual.inp=false;
   const editor=document.querySelector("#expenseClassificationSection .category-create");if(editor){editor.hidden=true;editor.querySelector("input").value="";}
   document.getElementById('inp-date').value = new Date().toISOString().slice(0, 10);
@@ -2899,6 +2915,7 @@ function addEntry() {
   const txType=document.getElementById('inp-txtype').value;
   const selectedPerson=document.getElementById('inp-person')?.value||'';
   if(!date){showToast('Please select a date','error');return;}
+  if(document.querySelector('#addEntryForm .party-create:not([hidden])')?.getClientRects().length){showToast('Confirm or cancel the new party first.','error');return;}
   if(!desc){showToast('Please add a description or narration','error');return;}
   if(!Number.isFinite(amount)||amount<=0){showToast('Please enter a valid amount','error');return;}
   if(PERSON_REQUIRED_TYPES.has(txType)&&!selectedPerson){showToast('Please select the person or party','error');return;}
@@ -2938,6 +2955,7 @@ function addEntry() {
 }
 
 function deleteEntry(id) {
+  if(entries.some(e=>e.ClaimId===id)){showToast('Remove linked receipts before deleting the claim.','error');return;}
   if (!confirm('Delete this entry?')) return;
   const deleted = entries.find(e => e.id === id);
   if (deleted) {
@@ -2967,6 +2985,7 @@ function toggleExceptional(id) {
 function openEditModal(id) {
   const e = entries.find(x => x.id === id);
   if (!e) return;
+  if(e.ClaimId || entries.some(r=>r.ClaimId===id)){showToast('This claim has linked receipts. To correct a receipt, delete and re-enter it; remove receipts before changing the original claim.','warn');return;}
   editEntryId = id;
   const fields = document.getElementById('editFormFields');
   const catOpts = Object.entries(CAT_LABELS).map(([v,l]) => optionMarkup(v, l, e.Category)).join('');
@@ -3060,6 +3079,7 @@ function updateEditFormForTxType(initial=false) {
 }
 function saveEditEntry() {
   if(document.querySelector('#editFormFields .category-create:not([hidden])')){showToast('Save or cancel the new category first.','error');return;}
+  if(document.querySelector('#editModal .party-create:not([hidden])')?.getClientRects().length){showToast('Confirm or cancel the new party first.','error');return;}
   if (!editEntryId) return;
   const idx = entries.findIndex(e => e.id === editEntryId);
   if (idx < 0) return;
@@ -5017,7 +5037,7 @@ function switchTab(id) {
   // Render on demand
   if (id === 'income') { populateIncomeMonthDropdown(); renderIncomeSummaryCards(); renderIncomeTable(); refreshBudgetDisplay(); renderMonthOverrideList(); }
   if (id === 'accounts') renderAccounts();
-  if (id === 'networth') { loadNetWorth(); renderNetWorth(); }
+  if (id === 'networth') { loadNetWorth(); renderNetWorth(); if(window.suiteRenderRegister)suiteRenderRegister('holdings'); }
   if (id === 'investments') renderInvestments();
   if (id === 'cashflow') renderCashFlow();
   if (id === 'tax') renderTax();
@@ -5025,8 +5045,8 @@ function switchTab(id) {
   if (id === 'rules') renderRules();
   if (id === 'tally') renderTallyPanel();
   if (id === 'returns') { renderReturns(); renderWhatIf(); }
-  if (id === 'goals') renderGoals();
-  if (id === 'people') renderPeople();
+  if (id === 'goals') {renderGoals();if(window.suiteRenderRegister)suiteRenderRegister('insurance');}
+  if (id === 'people') {renderPeople();if(window.suiteRenderClaims)suiteRenderClaims();}
 }
 
 let toastTimer;
@@ -5086,8 +5106,9 @@ function submitQuickAdd() {
     PaymentMode: 'Manual', CashFlowType: 'Operating',
     TaxRelevant: 'No', Exceptional: 'No',
   });
-  entries.unshift(entry);
-  saveEntries();
+  if(entries.some(e=>e.Date===date&&e.Amount===amount&&(e.Description||'').toLowerCase()===desc.toLowerCase())&&!confirm('A similar transaction exists. Add anyway?'))return;
+  const prior=entries;entries=[entry,...entries];
+  try{saveEntries();}catch(_){entries=prior;showToast('Could not save transaction','error');return;}
   populateMonthDropdowns();
   invalidateDashCache();
   renderAll('all');
@@ -5115,6 +5136,8 @@ function openTrash() {
   document.getElementById('trashModal').classList.remove('hidden');
 }
 function restoreEntry(idx) {
+  const candidate=trashBin[idx];
+  if(candidate?.ClaimId){const claim=entries.find(e=>e.id===candidate.ClaimId&&e.TransactionType==='Reimbursement');if(!claim || claim.Person!==candidate.Person || Math.round(candidate.Amount*100)>suiteClaimBalance(claim).outstanding){showToast('Cannot restore: claim missing or balance insufficient.','error');return;}}
   const e = trashBin.splice(idx, 1)[0];
   if (!e) return;
   delete e._deletedAt;
@@ -5320,7 +5343,7 @@ function debounceSearch() {
 
 function renderAll(which) {
   invalidateDashCache();
-  if (!which || which === 'all') { renderDashboard(); renderTable(); renderMonthly(); renderIncomeSummaryCards(); renderIncomeTable(); renderCashFlow(); renderTax(); renderPeopleLedger(); renderTallyPanel(); updateReportingPeriodSummary(); return; }
+  if (!which || which === 'all') { renderDashboard(); renderTable(); renderMonthly(); renderIncomeSummaryCards(); renderIncomeTable(); renderCashFlow(); renderTax(); renderPeopleLedger(); if(window.suiteRenderClaims)suiteRenderClaims(); renderTallyPanel(); updateReportingPeriodSummary(); return; }
   if (which.includes('dash')) renderDashboard();
   if (which.includes('table')) renderTable();
   if (which.includes('monthly')) renderMonthly();
@@ -6097,6 +6120,7 @@ function addPerson() {
 }
 
 function deletePerson(id) {
+  const p=people.find(x=>x.id===id);if(p&&entries.some(e=>e.Person===p.name)){showToast('This person or company has transactions and cannot be deleted.','error');return;}
   if (!confirm('Remove this person? Their transactions will remain but will no longer be linked.')) return;
   people = people.filter(p => p.id !== id);
   savePeople();
@@ -6278,5 +6302,170 @@ html,body {max-width:100%;margin:0;overflow-x:clip;font-family:system-ui,-apple-
 #editFeedback{flex:none;padding:8px 14px;background:var(--surface2);color:var(--accent);font-size:13px;line-height:1.4;overflow-wrap:anywhere}#editFeedback.error{color:var(--accent2)}
 body:has(#panel-entries.active #addEntryForm:not([hidden])) .toast{top:12px;bottom:auto;max-width:calc(100% - 24px)}#splitToggleBtn,#panel-rules button[onclick="addRule()"]{min-width:48px;min-height:48px;font-size:24px;line-height:1;padding:0;border-radius:12px}#editFormFields .form-group select,#editFormFields .form-group input{font-size:16px}#editFormFields #edit-amount{font-size:26px}
 </style>
+<style id="bulk-excel-style">
+#excelImportModal .modal{width:min(100%,720px);max-width:100%;height:min(92dvh,760px);max-height:calc(100dvh - 20px);padding:14px;display:flex;flex-direction:column;gap:12px;overflow:hidden}#excelImportModal .bulk-head,#excelImportModal .bulk-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}#excelImportModal .bulk-footer button{min-height:48px}#excelImportModal .bulk-footer .btn-primary{flex:1}#excelImportRows{overflow:auto;min-height:0;flex:1;overscroll-behavior:contain}#excelImportRows article{padding:12px;margin-bottom:8px;background:var(--surface2);border-radius:12px;overflow-wrap:anywhere}#excelImportRows small{display:block;color:var(--muted);margin-top:4px}#excelImportSummary{font-size:14px;line-height:1.45;white-space:pre-line}#excelImportModal button:disabled{opacity:.45;cursor:not-allowed}
+</style>
+<div class="modal-overlay hidden" id="excelImportModal" role="dialog" aria-modal="true" aria-labelledby="excelImportTitle">
+ <div class="modal"><header class="bulk-head"><h2 id="excelImportTitle">Review Excel import</h2><button class="icon-action" aria-label="Close import" onclick="suiteCloseExcel()">×</button></header>
+ <p id="excelImportSummary" role="status"></p><div id="excelImportRows"></div>
+ <footer class="bulk-footer"><button class="btn btn-ghost" onclick="suiteCloseExcel()">Cancel</button><button class="btn btn-primary" id="excelCommit" onclick="suiteCommitExcel()">Import transactions</button></footer></div>
+</div>
+<script id="bulk-excel-logic">
+(()=>{
+ const supported=new Set(['Expense','Income','Investment','Loan_Given','Loan_Recovery','Loan_Received','Loan_Repayment','Reimbursement','Liability_Payment']);
+ const lower=v=>String(v??'').trim().toLowerCase();
+ const match=(values,v)=>values.find(x=>lower(x)===lower(v));
+ const txKey=e=>JSON.stringify([e.Date,e.TransactionType,Math.round(Number(e.Amount)*100),lower(e.Description),lower(e.Account),lower(e.Person),lower(e.RefNo)]);
+ const refKey=e=>e.RefNo?JSON.stringify([lower(e.Account),lower(e.RefNo)]):'';
+ const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>='1900-01-01'&&d<='2199-12-31'&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+ const textOK=v=>!/[<>\u0000-\u001f\u007f]/.test(v)&&v.length<=512;
+ const sources=['Salary','Freelance / Consulting','Rent Received','Interest / Dividends','Business Income','Bonus / Incentive','Refund','Gift / Inheritance','Capital Gains','Other Income'];
+ let pending=null;
+ function validate(rows){
+   if(!Array.isArray(rows)||rows.length>1000)throw Error('Maximum 1,000 rows');
+   const seen=new Set([...entries,...trashBin].map(txKey)), refs=new Set([...entries,...trashBin].map(refKey).filter(Boolean));
+   const accounts=getAccountChoices().map(a=>a.name), persons=people.map(p=>p.name);
+   return rows.map(row=>{
+     const [n,date,rawType,desc,rawAmount,rawAccount,rawCat,rawSub,rawPerson,ref,rawSource]=row.map(v=>String(v??'').trim());
+     const fail=message=>({row:n,status:'invalid',message,desc});
+     if(row.length!==11||!row.every(v=>textOK(String(v??''))))return fail('Invalid or unsupported text');
+     const type=match([...supported],rawType);if(!type)return fail('Unsupported transaction type');
+     if(!validDate(date))return fail('Invalid date; use YYYY-MM-DD');
+     if(!desc||desc.length>250)return fail('Description required (maximum 250 characters)');
+     if(!/^\d+(?:\.\d{1,2})?$/.test(rawAmount)||!Number.isFinite(+rawAmount)||+rawAmount<=0||+rawAmount>100000000000)return fail('Amount must be positive with at most two decimals');
+     const amount=+rawAmount,account=match(accounts,rawAccount);if(!account)return fail('Unknown account: '+rawAccount+' — create it in Accounts first');
+     const person=rawPerson?match(persons,rawPerson):'';
+     if(rawPerson&&!person)return fail('Unknown person: '+rawPerson+' — create in People first');
+     if((PERSON_REQUIRED_TYPES.has(type)||type==='Reimbursement')&&!person)return fail('Existing person required');
+     if(rawPerson&&!['Loan_Given','Loan_Recovery','Loan_Received','Loan_Repayment','Reimbursement'].includes(type))return fail('Person is only supported for loans and reimbursements');
+     let cat,sub;
+     if(type==='Expense'||type==='Investment'){
+       cat=match(Object.keys(CAT_LABELS),rawCat)||Object.keys(CAT_LABELS).find(k=>lower(CAT_LABELS[k])===lower(rawCat));
+       if(!cat||(type==='Investment'&&cat!=='Savings_Investment'))return fail('Select a valid category (investment requires Savings_Investment)');
+       sub=match(categoryOptions(cat),rawSub);if(!sub)return fail('Unknown subcategory: '+rawSub+' — create it in the app first');
+     }else{
+       [cat,sub]=NON_EXPENSE_DEFAULTS[type]||['Miscellaneous','Reimbursement / recoverable expense'];
+       if((rawCat&&lower(rawCat)!==lower(cat)&&lower(rawCat)!==lower(CAT_LABELS[cat]))||(rawSub&&lower(rawSub)!==lower(sub)))return fail('Leave category fields blank for this type; they are assigned automatically');
+     }
+     const source=type==='Income'?(rawSource?match(sources,rawSource):'Other Income'):'';
+     if((type==='Income'&&!source)||(type!=='Income'&&rawSource))return fail('Invalid Income Source');
+     const cf=type==='Investment'?'Investing':['Loan_Given','Loan_Recovery','Loan_Received','Loan_Repayment','Liability_Payment'].includes(type)?'Financing':'Operating';
+     const e=migrateEntry({id:'excel_'+(globalThis.crypto?.randomUUID?.()||Date.now()+'_'+Math.random().toString(36).slice(2)),Date:date,Month:MONTHS_ORDER[Number(date.slice(5,7))-1],TransactionType:type,Description:desc,Amount:amount,Account:account,Category:cat,'Sub Category':sub,Person:person||'',RefNo:ref,IncomeSource:source,PaymentMode:'Manual',CashFlowType:cf,TaxRelevant:'No',Exceptional:'No',ImportSource:'Excel'});
+     const key=txKey(e),rk=refKey(e);
+     if(seen.has(key))return {row:n,status:'duplicate',message:'Matching record already exists or is repeated in workbook',desc};
+     if(rk&&refs.has(rk))return fail('Reference already used for this account with different transaction details');
+     seen.add(key);if(rk)refs.add(rk);
+     return {row:n,status:'ready',entry:e,desc,message:type+' · '+account+' · ₹'+amount.toFixed(2)+' · '+sub};
+   });
+ }
+ function render(results){
+   const ok=results.filter(x=>x.status==='ready'),bad=results.filter(x=>x.status==='invalid'),dupes=results.filter(x=>x.status==='duplicate');
+   const income=ok.filter(x=>isIncomeEntry(x.entry)).reduce((a,x)=>a+x.entry.Amount,0),expense=ok.filter(x=>isPersonalExpenseEntry(x.entry)).reduce((a,x)=>a+x.entry.Amount,0);
+   document.getElementById('excelImportSummary').textContent=`${ok.length} ready · ${dupes.length} duplicate(s) skipped · ${bad.length} invalid\nIncome ₹${income.toFixed(2)} · Expenses ₹${expense.toFixed(2)}\n${bad.length?'Correct invalid rows in Excel and re-import. Nothing has been saved.':ok.length?'Confirm to append transactions. No existing records will be overwritten.':'No new transactions to import.'}`;
+   const list=document.getElementById('excelImportRows');list.replaceChildren();
+   for(const r of [...bad,...dupes,...ok]){const card=document.createElement('article'),title=document.createElement('strong'),body=document.createElement('small');title.textContent='Row '+r.row+' · '+r.status.toUpperCase()+' · '+r.desc;body.textContent=r.message;card.append(title,body);list.append(card);}
+   document.getElementById('excelCommit').disabled=bad.length>0||!ok.length;
+   document.getElementById('excelImportModal').classList.remove('hidden');
+ }
+ window.suitePreviewExcel=rows=>{try{pending=rows;render(validate(rows));}catch(e){pending=null;showToast('Cannot preview Excel: '+e.message,'error');}};
+ window.suiteCloseExcel=()=>{pending=null;document.getElementById('excelImportModal').classList.add('hidden');};
+ window.suiteCommitExcel=()=>{
+   if(!pending)return;let results;try{results=validate(pending);}catch(e){showToast('Cannot validate workbook','error');return;}
+   const ok=results.filter(x=>x.status==='ready');if(results.some(x=>x.status==='invalid')||!ok.length){render(results);return;}
+   const old=entries;entries=[...ok.map(x=>x.entry),...old];
+   try{saveEntries();}catch(e){entries=old;showToast('Import could not be saved. No rows were added.','error');return;}
+   suiteCloseExcel();populateMonthDropdowns();invalidateDashCache();renderAll('all');showToast(`${ok.length} Excel transactions imported`);
+ };
+})();
+</script>
+
+<style id="phase43-claims-style">
+.party-create{padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);display:grid;gap:8px;margin-top:6px}.party-create[hidden]{display:none}.party-create input,.party-create select{width:100%;min-height:48px;font-size:16px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px}.party-create-actions{display:flex;gap:8px;justify-content:flex-end}.claim-card{border:1px solid var(--border);border-radius:14px;padding:12px;margin-top:10px;overflow-wrap:anywhere;background:var(--surface2)}.claim-card label{display:block;margin-top:8px;font-size:13px;color:var(--muted)}.claim-card input,.claim-card select{width:100%;min-height:48px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px}.claim-card button,#newClaimBtn{min-height:48px;white-space:normal}.claim-card details{margin-top:10px}.claim-card summary{padding:12px 0;cursor:pointer}.claim-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+</style>
+<script id="phase43-claims">
+function suiteClaimBalance(claim){
+ const cents=n=>Math.round(Number(n)*100);const linked=entries.filter(e=>e.ClaimId===claim.id&&e.TransactionType==='Loan_Recovery'&&e.Person===claim.Person);
+ const paid=linked.reduce((n,e)=>n+cents(e.Amount),0),total=cents(claim.Amount);return {paid,total,outstanding:total-paid,linked};
+}
+function suiteNewClaim(){suiteNavigate('entries');suiteToggleEntry(true);clearForm();setTransactionType('Reimbursement');document.getElementById('inp-desc').focus();}
+function suiteRenderClaims(){
+ const host=document.getElementById('claimList');if(!host)return;host.replaceChildren();
+ const claims=entries.filter(e=>e.TransactionType==='Reimbursement').sort((a,b)=>b.Date.localeCompare(a.Date));
+ if(!claims.length){host.textContent='No claims recorded yet.';return;}
+ const money=n=>'₹'+(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ for(const claim of claims){
+   const b=suiteClaimBalance(claim),card=document.createElement('article');card.className='claim-card';
+   const label=document.createElement('strong');label.textContent=claim.Description;card.append(label);
+   const meta=document.createElement('p');meta.className='text-muted';meta.textContent=[claim.Date,claim.Person||'No party',claim.RefNo].filter(Boolean).join(' · ');card.append(meta);
+   const amounts=document.createElement('p');amounts.textContent='Paid '+money(b.total)+' · Recovered '+money(b.paid)+' · Outstanding '+money(b.outstanding);card.append(amounts);
+   const status=document.createElement('p');status.textContent=b.outstanding<0?'Over-recovered — review':b.outstanding===0?'Settled':b.paid>0?'Part received':claim.ClaimSubmitted?'Submitted':'Not marked submitted';card.append(status);
+   if(b.outstanding>0&&claim.Person){
+     const actions=document.createElement('div');actions.className='claim-actions';
+     const submit=document.createElement('button');submit.className='btn btn-ghost';submit.textContent=claim.ClaimSubmitted?'Mark not submitted':'Mark submitted';submit.onclick=()=>{const old=claim.ClaimSubmitted;claim.ClaimSubmitted=!old;try{saveEntries();}catch(_){claim.ClaimSubmitted=old;showToast('Could not save','error');return;}suiteRenderClaims();};actions.append(submit);card.append(actions);
+     const form=document.createElement('details');const summary=document.createElement('summary');summary.textContent='＋ Record reimbursement received';form.append(summary);
+     const fields=[['Receipt date','date'],['Amount received','number'],['Receiving account','select']];const controls=[];
+     for(const [name,type] of fields){const lab=document.createElement('label');lab.textContent=name;const inp=document.createElement(type==='select'?'select':'input');if(type!=='select')inp.type=type;inp.setAttribute('aria-label',name);if(type==='date'){const d=new Date();inp.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}if(type==='number'){inp.min='0.01';inp.step='0.01';inp.value=(b.outstanding/100).toFixed(2);}if(type==='select')for(const a of getAccountChoices())inp.add(new Option(a.name,a.name));lab.append(inp);form.append(lab);controls.push(inp);}
+     const btn=document.createElement('button');btn.className='btn btn-primary';btn.style.marginTop='10px';btn.textContent='Save receipt';btn.onclick=()=>suiteRecordClaimReceipt(claim.id,controls[0].value,controls[1].value,controls[2].value);form.append(btn);card.append(form);
+   }
+   for(const receipt of b.linked){const item=document.createElement('p');item.className='text-muted';item.textContent='Receipt · '+receipt.Date+' · '+money(Math.round(receipt.Amount*100))+' · '+receipt.Account;card.append(item);}
+   host.append(card);
+ }
+}
+function suiteRecordClaimReceipt(id,date,raw,account){
+ const claim=entries.find(e=>e.id===id&&e.TransactionType==='Reimbursement');const amount=Number(raw),cents=Math.round(amount*100);
+ if(!claim||!claim.Person||!date||date<claim.Date||!Number.isFinite(amount)||cents<=0||Math.abs(amount*100-cents)>0.000001||cents>suiteClaimBalance(claim).outstanding||!getAccountChoices().some(a=>a.name===account)){showToast('Check receipt date, account and amount; amount cannot exceed claim balance.','error');return false;}
+ if(!confirm('Record ₹'+amount.toFixed(2)+' received against '+claim.Description+'?'))return false;
+ const e=migrateEntry({id:'receipt_'+(globalThis.crypto?.randomUUID?.()||Date.now()+'_'+Math.random()),Date:date,Month:MONTHS_ORDER[Number(date.slice(5,7))-1],Description:'Reimbursement received: '+claim.Description,Amount:cents/100,Account:account,Person:claim.Person,TransactionType:'Loan_Recovery',Category:'Savings_Investment','Sub Category':'Loans & advances given',CashFlowType:'Operating',ClaimId:claim.id});
+ const old=entries;entries=[e,...entries];try{saveEntries();}catch(_){entries=old;showToast('Receipt could not be saved','error');return false;}
+ populateMonthDropdowns();renderAll('all');renderPeople();suiteRenderClaims();showToast('Receipt linked to claim');return true;
+}
+(function(){
+ function mount(id){const select=document.getElementById(id);if(!select)return;const group=select.closest('.form-group');if(!group||group.querySelector('.party-create-trigger'))return;
+   const plus=document.createElement('button');plus.type='button';plus.className='icon-action party-create-trigger';plus.setAttribute('aria-label','Create person or company');plus.textContent='+';group.append(plus);
+   const box=document.createElement('div');box.className='party-create';box.hidden=true;
+   const name=document.createElement('input');name.placeholder='Person or company name';name.setAttribute('aria-label','New party name');name.maxLength=100;box.append(name);
+   const rel=document.createElement('select');rel.setAttribute('aria-label','Party relationship');for(const v of ['Company','Family','Friend','Colleague','Other'])rel.add(new Option(v,v));box.append(rel);
+   const actions=document.createElement('div');actions.className='party-create-actions';const cancel=document.createElement('button');cancel.type='button';cancel.className='icon-action';cancel.setAttribute('aria-label','Cancel party');cancel.textContent='×';const ok=document.createElement('button');ok.type='button';ok.className='icon-action';ok.setAttribute('aria-label','Confirm new party');ok.textContent='✓';actions.append(cancel,ok);box.append(actions);group.append(box);
+   plus.onclick=()=>{box.hidden=false;name.value=group.querySelector('.select-option-search')?.value||'';name.focus();};cancel.onclick=()=>{box.hidden=true;name.value='';};
+   ok.onclick=()=>{const n=name.value.trim();if(!n){showToast('Enter a name','error');return;}let party=people.find(p=>p.name.toLowerCase()===n.toLowerCase());if(!party){if(!confirm('Create '+n+' as '+rel.value+'?'))return;party={id:'p_'+(globalThis.crypto?.randomUUID?.()||Date.now()),name:n,rel:rel.value,note:''};people.push(party);try{savePeople();}catch(_){people.pop();showToast('Could not save party','error');return;}}populateAccountDropdowns();if(![...select.options].some(o=>o.value===party.name))select.add(new Option(party.name,party.name));select.value=party.name;select.dispatchEvent(new Event('change',{bubbles:true}));box.hidden=true;name.value='';showToast('Party selected');};
+ }
+ const populate=window.populateAccountDropdowns;window.populateAccountDropdowns=function(){populate();['inp-person','inc-entry-person'].forEach(mount);};
+ const edit=window.openEditModal;window.openEditModal=function(id){edit(id);mount('edit-person');};
+ ['inp-person','inc-entry-person'].forEach(mount);
+ const priorBack=window.suiteBack;window.suiteBack=function(){const box=[...document.querySelectorAll('.party-create:not([hidden])')].find(x=>x.getClientRects().length);if(box){box.querySelector('[aria-label="Cancel party"]').click();return true;}return priorBack();};
+})();
+</script>
+<style id="phase43-register-style">
+#registerModal .modal{display:flex;flex-direction:column;width:min(100%,580px);max-height:calc(100dvh - 16px);padding:14px;gap:12px;overflow:hidden}#registerModal .register-body{overflow:auto;min-height:0;flex:1}#registerModal .register-foot{display:flex;gap:8px;flex:none}#registerModal .register-foot button{min-height:48px;flex:1}.reg-field[hidden]{display:none}.reg-field{display:grid;gap:6px;margin-bottom:12px}.reg-field input,.reg-field select{min-height:48px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:9px;font-size:16px;padding:8px;min-width:0;width:100%}.reg-field span{font-size:13px;color:var(--muted)}#registerFeedback{color:var(--accent2);font-size:14px}
+</style>
+<div id="registerModal" class="modal-overlay hidden" role="dialog" aria-modal="true"><div class="modal"><header style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="registerTitle">Register</h2><button class="icon-action" aria-label="Close register editor" onclick="suiteRegisterClose()">×</button></header><div class="register-body" id="registerFields"></div><p id="registerFeedback" role="status"></p><footer class="register-foot"><button class="btn btn-ghost" onclick="suiteRegisterClose()">Cancel</button><button class="btn btn-primary" onclick="suiteRegisterSave()">Save record</button></footer></div></div>
+<script id="phase43-wealth-registers">
+(function(){
+ const config={holdings:{key:'ft_holding_register_v1',list:'holdingList',title:'Asset holding',fields:[['name','Asset description','text'],['assetClass','Asset class',['Equity','Mutual fund','Gold','Property','REIT','Fixed income','Cash','Other']],['mode','Holding mode',['Demat / broker','Online / fund platform','Physical','Direct property','Other']],['cost','Historical cost (₹)','number'],['value','Manual current value (₹)','number'],['date','Valuation date','date']]},insurance:{key:'ft_insurance_register_v1',list:'insuranceList',title:'Insurance policy',fields:[['name','Insurer / policy label','text'],['type','Coverage type',['Life','Health','Accident','Property','Motor','Other']],['actual','Actual coverage (₹)','number'],['target','My target coverage (₹)','number'],['premium','Annual premium (₹)','number'],['date','Renewal / review date','date']]}};
+ let active=null;const el=id=>document.getElementById(id);const currency=n=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+ function read(kind){const raw=JSON.parse(localStorage.getItem(config[kind].key)||'[]');if(!Array.isArray(raw))throw Error('Invalid register');return raw;}
+ function write(kind,list){localStorage.setItem(config[kind].key,JSON.stringify(list));}
+ function field(k){return el('reg-'+k);}
+ function show(msg){el('registerFeedback').textContent=msg;}
+ window.suiteRenderRegister=function(kind){const cfg=config[kind],host=el(cfg.list);if(!host)return;host.replaceChildren();let rows;try{rows=read(kind);}catch(_){host.textContent='Cannot read saved register. No records will be overwritten.';return;}if(!rows.length){host.textContent='No records yet.';return;}
+  for(const row of rows){const card=document.createElement('article');card.className='claim-card';const title=document.createElement('strong');title.textContent=row.name;card.append(title);const p=document.createElement('p');
+   if(kind==='holdings'){const historical=row.assetClass==='Property';p.textContent=row.assetClass+' · '+row.mode+' · Cost '+currency(row.cost)+' · '+(historical?'Historical basis '+currency(row.cost):row.value===''?'Value not entered':'Manual value '+currency(row.value)+' as of '+row.date);}
+   else p.textContent=row.type+' · Actual '+currency(row.actual)+' · My target '+currency(row.target)+' · Gap '+currency(Math.max(0,Math.round((Number(row.target)-Number(row.actual))*100)/100))+' · Annual premium '+currency(row.premium||0)+(row.date?' · Review '+row.date:'');card.append(p);
+   const actions=document.createElement('div');actions.className='claim-actions';for(const [label,action] of [['Edit',()=>suiteRegisterEdit(kind,row.id)],['Delete',()=>{if(!confirm('Delete this supporting record?'))return;try{write(kind,read(kind).filter(x=>x.id!==row.id));suiteRenderRegister(kind);}catch(_){showToast('Could not delete record','error');}}]]){const b=document.createElement('button');b.className='btn btn-ghost';b.textContent=label;b.onclick=action;actions.append(b);}card.append(actions);host.append(card);
+  }
+ };
+ function syncClass(){if(active?.kind!=='holdings')return;const property=field('assetClass').value==='Property';for(const k of ['value','date']){field(k).disabled=property;field(k).closest('label').hidden=property;}}
+ window.suiteRegisterEdit=function(kind,id){let list;try{list=read(kind);}catch(_){showToast('Cannot open register','error');return;}const row=list.find(r=>r.id===id)||{};active={kind,id:row.id||null};el('registerTitle').textContent=(id?'Edit ':'New ')+config[kind].title;el('registerFields').replaceChildren();show('');
+  for(const [k,label,type] of config[kind].fields){const lab=document.createElement('label');lab.className='reg-field';const span=document.createElement('span');span.textContent=label;lab.append(span);const inp=document.createElement(Array.isArray(type)?'select':'input');inp.id='reg-'+k;inp.setAttribute('aria-label',label);if(Array.isArray(type)){for(const v of type)inp.add(new Option(v,v));}else{inp.type=type;if(type==='number'){inp.min='0';inp.step='0.01';}else if(type==='text')inp.maxLength=120;}if(row[k]!==undefined)inp.value=row[k];lab.append(inp);el('registerFields').append(lab);}
+  if(kind==='holdings'){field('assetClass').onchange=syncClass;syncClass();}el('registerModal').classList.remove('hidden');
+ };
+ window.suiteRegisterClose=function(){active=null;el('registerModal').classList.add('hidden');};
+ window.suiteRegisterSave=function(){if(!active)return;const {kind,id}=active,cfg=config[kind],row={id:id||'reg_'+(globalThis.crypto?.randomUUID?.()||Date.now())};for(const [k,label,type] of cfg.fields){const v=field(k).value.trim();row[k]=v;if(type==='number'&&v!==''&&(!Number.isFinite(Number(v))||Number(v)<0)){show('Invalid '+label);return;}}
+  if(!row.name){show('Enter a description');return;}if(kind==='holdings'){if(row.cost===''){show('Enter historical cost');return;}if(row.assetClass==='Property'){row.value='';row.date='';}else if(row.value!==''&&!row.date){show('Enter valuation date for manual market value');return;}}else if(row.actual===''||row.target===''){show('Enter actual and your target coverage');return;}
+  try{const list=read(kind);if(id&&!list.some(r=>r.id===id))throw Error('Missing record');write(kind,id?list.map(r=>r.id===id?row:r):[row,...list]);}catch(_){show('Could not save record');return;}suiteRegisterClose();suiteRenderRegister(kind);showToast('Record saved');
+ };
+ const back=window.suiteBack;window.suiteBack=function(){if(!el('registerModal').classList.contains('hidden')){suiteRegisterClose();return true;}return back();};
+})();
+</script>
 </body>
 </html>

@@ -7,10 +7,13 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:node="remove" />
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
     <application android:allowBackup="false" tools:replace="android:allowBackup">
+        <receiver android:name=".FinanceQuickWidget" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_finance_quick_info" />
+        </receiver>
         <receiver android:name=".GymWidget" tools:node="remove" />
         <receiver android:name=".JournalWidget" tools:node="remove" />
         <receiver android:name=".RoutineWidget" tools:node="remove" />

@@ -71,7 +71,7 @@ private fun dateOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefa
         OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("Context / notes") }, modifier = Modifier.fillMaxWidth())
         Button(modifier=Modifier.fillMaxWidth().testTag("vital_save"), enabled = value.isNotBlank(), onClick = { val next = listOf(JSONObject().put("type",type).put("value",value.trim()).put("note",note.trim()).put("at",System.currentTimeMillis())) + items; if(saveRows(c,"vitals",next)) { items=next; value=""; note="" } else toast(c,"Unable to save") }) { Text("Save measurement") }
         Text("History", style = MaterialTheme.typography.titleLarge)
-        items.forEachIndexed { i, x -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text(x.str("type")+" · "+x.str("value")); Text(dateOf(x.optLong("at")).toString()+" · "+clock(x.optLong("at")),color=LocalPal.current.mu); Text(x.str("note")); TextButton(onClick = { confirm(c,"Delete this measurement?","Delete") { val next=items.filterIndexed { j,_ -> j!=i }; if(saveRows(c,"vitals",next)) items=next } }) { Text("Delete") } } } }
+        items.forEachIndexed { i, x -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text(x.str("type")+" · "+x.str("value")); Text(dateOf(x.optLong("at")).toString()+" · "+clock(x.optLong("at")),color=LocalPal.current.mu); Text(x.str("note")); if(Suite.health) TextButton(onClick={shareHealthRecord(c,"Measurement · ${dateOf(x.optLong("at"))} ${clock(x.optLong("at"))}\n${x.str("type")}: ${x.str("value")}")}){Text("Share measurement")}; TextButton(onClick = { confirm(c,"Delete this measurement?","Delete") { val next=items.filterIndexed { j,_ -> j!=i }; if(saveRows(c,"vitals",next)) items=next } }) { Text("Delete") } } } }
     }
 }
 
@@ -81,6 +81,10 @@ private fun dateOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefa
     LaunchedEffect(nav.logReq) { if(nav.logReq!=null) { mode="plan"; localPrefs(c).edit().putString("mode","plan").apply() } }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.padding(12.dp)) { Seg(listOf("plan" to "Planned routine", "free" to "Free tracking"),mode) { mode=it; localPrefs(c).edit().putString("mode",it).apply() } }
+        if(Suite.planner) {
+            val count=remember { runCatching { PlannerTasks.read(c).count{!it.done && it.due?.isAfter(LocalDate.now())==false} }.getOrDefault(0) }
+            if(count>0) TextButton(onClick={nav.tab=Tab.MORE;nav.more="tasks"},modifier=Modifier.fillMaxWidth()){Text("$count tasks due or overdue · View tasks")}
+        }
         Box(Modifier.weight(1f)) { if(mode=="plan") TodayScreen(act,nav) else FreeTracking() }
     }
 }
@@ -176,7 +180,7 @@ private fun routineSummary(c: Context): String {
 // Explicit user confirmation before any summary leaves the planner process.
 class RoutineExportActivity : Activity() {
     override fun onCreate(savedInstanceState:Bundle?) { super.onCreate(savedInstanceState); setResult(RESULT_CANCELED)
-        if(!Suite.planner || callingPackage != "com.dayroutine.app.journal" || !SuiteConsent.accepted(this)) {finish(); return}
+        if(!Suite.planner || callingPackage != "com.dayroutine.app.journal" || !SuiteConsent.accepted(this) || !SuiteAccount.mayOpen(this)) {finish(); return}
         Repo.ready(this); val summary=routineSummary(this)
         android.app.AlertDialog.Builder(this).setTitle("Share today's activity summary?").setMessage(summary).setPositiveButton("Share with journal") { _,_ -> setResult(RESULT_OK,Intent().putExtra("summary",summary));finish() }.setNegativeButton("Cancel") {_,_->finish()}.setOnCancelListener{finish()}.show()
     }

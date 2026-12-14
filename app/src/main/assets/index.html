@@ -190,6 +190,8 @@ nav button{font-size:10.5px}nav .ib{padding:4px 14px}
 .step.done .num{background:var(--ok);color:#fff}
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);background:#1f2433;color:#fff;padding:11px 16px;border-radius:14px;font-size:13.5px;font-weight:550;opacity:0;transition:.25s;pointer-events:none;width:max-content;max-width:90vw;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #toast.show{opacity:1;transform:translateX(-50%)}
+body.embed #sheet .in{height:100%;max-height:100%;border-radius:0;overflow:auto;padding:16px;display:flex;flex-direction:column}
+body.embed #sheet .in>.row2{position:sticky;bottom:0;background:var(--sf);padding:10px 0;z-index:2;margin-top:auto!important;flex-wrap:wrap}body.embed #sheet .inp,body.embed #sheet button{min-height:48px}body.embed #sheet .grab{display:none}body.embed #sheet .seg{flex-wrap:wrap}body.embed #sheet .seg button{flex:1 1 26%}
 body.embed nav{display:none}body.embed main{padding-bottom:100px}body.embed .fab{bottom:calc(18px + env(safe-area-inset-bottom))}body.embed #toast{bottom:24px}body.embed .top{padding-top:14px}
 </style>
 </head>
@@ -217,7 +219,7 @@ body.embed nav{display:none}body.embed main{padding-bottom:100px}body.embed .fab
     <div class="lab">Alert</div>
     <div class="seg" id="fAlert"><button data-v="off">None</button><button data-v="notify">🔔 Reminder</button><button data-v="alarm">⏰ Alarm</button></div>
     <div id="leadWrap"><div class="lab">When</div>
-      <div class="seg" id="fLead"><button data-v="0">At start</button><button data-v="5">5m</button><button data-v="10">10m</button><button data-v="15">15m</button><button data-v="30">30m</button></div></div>
+      <div class="seg" id="fLead"><button data-v="0">At start</button><button data-v="2">2m</button><button data-v="5">5m</button><button data-v="10">10m</button><button data-v="15">15m</button><button data-v="30">30m</button></div></div>
     <div class="st" style="border:0;padding:16px 0 0"><div class="stx">📊 Track actual vs planned<small>Asks at the end whether you did it, and counts it in Reports.</small></div><button class="tg" id="fTrack" onclick="this.classList.toggle('on');trackTouched=true"></button></div>
     <div class="row2" style="margin-top:20px">
       <button class="btn dg" id="shDel" onclick="delItem()">Delete</button><span style="flex:1"></span>

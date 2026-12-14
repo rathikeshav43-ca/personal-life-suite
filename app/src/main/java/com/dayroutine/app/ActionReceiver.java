@@ -13,6 +13,7 @@ public class ActionReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context c, Intent in) {
+        if (!SuiteAccount.INSTANCE.mayOpen(c)) return;
         String a = in.getAction();
         String id = in.getStringExtra("id"), date = in.getStringExtra("date"), name = in.getStringExtra("name");
         if (LOG.equals(a)) {

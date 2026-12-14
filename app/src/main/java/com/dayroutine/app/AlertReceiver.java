@@ -7,6 +7,7 @@ import android.content.Intent;
 public class AlertReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent in) {
+        if (!SuiteAccount.INSTANCE.mayOpen(c)) return;
         String a = in.getAction();
         if (a == null) return;
         if (a.equals(ReviewReminder.ACT)) { ReviewReminder.fire(c); return; }
@@ -15,7 +16,7 @@ public class AlertReceiver extends BroadcastReceiver {
             CalSync.syncBackground(c); Scheduler.reschedule(c);
             // emergency vault: tell the owner about an early request even if they don't open the app
             final PendingResult pr = goAsync(); final Context app = c.getApplicationContext();
-            new Thread(() -> { try { EmergencyCloud.backgroundCheck(app); } finally { pr.finish(); } }).start();
+            new Thread(() -> { try { if ("legacy".equals(BuildConfig.FLAVOR)) EmergencyCloud.backgroundCheck(app); } finally { pr.finish(); } }).start();
             return;
         }
         if (a.startsWith(Scheduler.ACT_CHECK)) { Notifier.check(c, in); return; }

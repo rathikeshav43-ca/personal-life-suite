@@ -101,6 +101,8 @@ private fun ico(name: String, vararg d: String, w: Float = 2f): ImageVector {
 object Ico {
     val today = ico("today", "M3,12a9,9 0 1,0 18,0a9,9 0 1,0 -18,0", "M12 7v5l3 2")
     val workout = ico("workout", "M6.5 6.5v11", "M17.5 6.5v11", "M3 9.5v5", "M21 9.5v5", "M6.5 12h11")
+    val share = ico("share", "M12 16V3", "M7 8l5-5 5 5", "M5 13v8h14v-8")
+    val tasks = ico("tasks", "M4 6l2 2 3-4", "M11 6h9", "M4 12l2 2 3-4", "M11 12h9", "M4 18l2 2 3-4", "M11 18h9")
     val journal = ico("journal", "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z", "M9 9h6", "M9 13h4")
     val insights = ico("insights", "M3 3v18h18", "M7 16v-3", "M12 16V8", "M17 16v-6")
     val calendar = ico("calendar", "M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", "M4 10h16", "M8 2v4", "M16 2v4", "M8 14h.01", "M12 14h.01", "M16 14h.01")

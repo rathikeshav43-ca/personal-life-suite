@@ -1,7 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <application android:allowBackup="false" tools:replace="android:allowBackup">
         <activity android:name=".RoutineExportActivity" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar" />
         <receiver android:name=".GymWidget" tools:node="remove" />

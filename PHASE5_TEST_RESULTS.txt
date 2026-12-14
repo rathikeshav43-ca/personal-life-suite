@@ -1,0 +1,8 @@
+Phase 5 local checks (executed in preparation environment)
+22 pure Kotlin account-policy assertions passed (owner/project binding and validation).
+6 synthetic Firebase client config assertions passed (combined/multiple files, missing app, different project, missing key, conflicting client).
+44 existing finance accounting helper assertions passed.
+46 Kotlin source/test files parsed with Kotlin PSI, no syntax errors.
+31 Android XML files parsed successfully; both GitHub workflow YAML files parsed successfully.
+Firestore emulator test JS syntax checked successfully with node --check.
+Not run: Gradle Android compilation, Firebase SDK integration, actual email verification/sign-in, Firestore emulator authorization tests, live Firebase rules/deployment, Android device tests or full finance UI regression on this build. The new CI rules job is provided to execute the emulator tests in GitHub. No real project credentials or personal records used.

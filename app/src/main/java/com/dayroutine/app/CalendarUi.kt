@@ -199,12 +199,25 @@ fun CalendarScreen(act: MainActivity, nav: Nav) {
             }
             MonthCard(evs, YearMonth.parse(month), LocalDate.parse(sel), { month = it.toString() }) { d -> sel = d.k(); if (YearMonth.from(d).toString() != month) month = YearMonth.from(d).toString() }
 
+            if(Suite.planner) GhostBtn("Share upcoming 7 days") {
+                val start=LocalDate.parse(sel)
+                val text=buildString { appendLine("Schedule · $start to ${start.plusDays(6)}"); for(i in 0L..6L) { val day=start.plusDays(i);val items=evs.filter{it.on(day)}.sortedBy{it.time}; if(items.isNotEmpty()){appendLine(day.toString());items.forEach{e->appendLine("${e.time.ifBlank{"All day"}} ${e.o.str("title","Event")}")}} } }.trim()
+                shareScheduleText(ctx,text)
+            }
             // ---- selected day
             val sd = LocalDate.parse(sel)
             val dayList = evs.filter { it.on(sd) }.sortedBy { it.time.ifEmpty { "00:00" } }
             SectionLabel(if (sd == LocalDate.now()) "Today" else "${sd.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}, ${sd.dayOfMonth} ${sd.mon()}")
             CardBox(pad = 4) {
-                dayList.forEach { e -> CalRow(e, sd) { edit = e.id } }
+                if(Suite.planner && dayList.isNotEmpty()) {
+                    GhostBtn("Share this day") { sharePlannerCalendar(ctx,sd,dayList) }
+                }
+                dayList.forEach { e ->
+                    val shareAction: (@Composable () -> Unit)? = if(Suite.planner) {
+                        { androidx.compose.material3.IconButton(onClick={sharePlannerCalendar(ctx,sd,listOf(e))}){Icon(Ico.share,"Share ${e.o.str("title","event")}")} }
+                    } else null
+                    CalRow(e, sd, right=shareAction) { edit = e.id }
+                }
                 Text("+ Add an event on this day", color = p.ac, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.fillMaxWidth().clickable { edit = "new:$sel" }.padding(12.dp))
             }
@@ -512,4 +525,13 @@ fun EventSheet(key: String, onClose: () -> Unit) {
             }
         }
     }
+}
+
+private fun sharePlannerCalendar(ctx:android.content.Context,date:LocalDate,events:List<Ev>) {
+    val text=buildString { appendLine("Schedule · $date");events.forEach { e -> appendLine("${e.time.ifBlank{"All day"}} ${e.o.str("title","Event")}") } }.trim()
+    shareScheduleText(ctx,text)
+}
+private fun shareScheduleText(ctx:android.content.Context,text:String) {
+    // Explicit selection and preview; do not include notes, contacts or phone numbers.
+    confirm(ctx,"Share the following schedule?\n\n$text","Share") { runCatching { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text),"Share schedule")) }.onFailure{toast(ctx,"No sharing app available")} }
 }

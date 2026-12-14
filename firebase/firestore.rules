@@ -31,6 +31,24 @@ service cloud.firestore {
                       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'deniedAt']);
       }
     }
+    // Shared suite identity only: no transactions, journal text, health records or calendars.
+    match /plsProfiles/{uid} {
+      function verifiedOwner() { return me(uid) && request.auth.token.email_verified == true; }
+      function validProfile() {
+        let d = request.resource.data;
+        return d.keys().hasAll(['displayName', 'age', 'schema'])
+            && d.keys().hasOnly(['displayName', 'age', 'schema'])
+            && d.displayName is string && d.displayName.size() > 0 && d.displayName.size() <= 80
+            && d.displayName.matches('.*[^\\s].*')
+            && d.age is string && (d.age == '' || d.age.matches('^(1[89]|[2-9][0-9]|1[01][0-9]|120)$'))
+            && d.schema is int && d.schema == 1;
+      }
+      allow get: if verifiedOwner();
+      allow list: if false;
+      allow create, update: if verifiedOwner() && validProfile();
+      allow delete: if verifiedOwner();
+    }
+
     match /{document=**} { allow read, write: if false; }
   }
 }

@@ -517,7 +517,6 @@ fun ActivitySheet(sel: LocalDate, id: String, prefill: Pair<String, String>?, on
     var lead by remember { mutableIntStateOf(existing?.lead ?: 0) }
     var track by remember { mutableStateOf(existing?.track ?: false) }
     var trackTouched by remember { mutableStateOf(existing != null) }
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     fun commit() {
         val items = Repo.editableItems(sel)
@@ -526,12 +525,15 @@ fun ActivitySheet(sel: LocalDate, id: String, prefill: Pair<String, String>?, on
         toast(ctx, Repo.save()); onClose()
     }
 
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = p.sf) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 28.dp).imePadding()) {
+    androidx.compose.ui.window.Dialog(onDismissRequest=onClose, properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
+        androidx.compose.material3.Surface(Modifier.fillMaxSize(),color=p.sf) {
+        Column(Modifier.fillMaxSize().imePadding().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (existing == null) "Add activity" else "Edit activity", color = p.tx, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Pill("${sel.nice()} only")
+                androidx.compose.material3.IconButton(onClick=onClose){Icon(Ico.close,"Close activity editor")}
             }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Lab("Activity")
             OutlinedTextField(value = name, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("e.g. Gym, Study, Dinner") },
                 onValueChange = {
@@ -558,11 +560,12 @@ fun ActivitySheet(sel: LocalDate, id: String, prefill: Pair<String, String>?, on
             Seg(listOf("off" to "None", "notify" to "🔔 Reminder", "alarm" to "⏰ Alarm"), alert) { alert = it }
             if (alert != "off") {
                 Lab("When")
-                Seg(listOf("0" to "At start", "5" to "5m", "10" to "10m", "15" to "15m", "30" to "30m"), lead.toString()) { lead = it.toInt() }
+                Seg(listOf("0" to "At start", "2" to "2m", "5" to "5m", "10" to "10m", "15" to "15m", "30" to "30m"), lead.toString()) { lead = it.toInt() }
             }
             Spacer(Modifier.height(8.dp))
             SwitchRow("📊 Track actual vs planned", "Asks at the end whether you did it, and counts it in Insights.", track) { track = it; trackTouched = true }
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (existing != null) TextButton(onClick = {
                     confirm(ctx, "Delete “${existing.name}” for ${sel.nice()}?", "Delete") {
                         val items = Repo.editableItems(sel)
@@ -583,6 +586,7 @@ fun ActivitySheet(sel: LocalDate, id: String, prefill: Pair<String, String>?, on
                     }
                 }, colors = ButtonDefaults.buttonColors(containerColor = p.ac, contentColor = p.acTx)) { Text("Save") }
             }
+        }
         }
     }
 }

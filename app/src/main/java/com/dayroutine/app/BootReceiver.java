@@ -7,6 +7,7 @@ import android.content.Intent;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent in) {
+        if (!SuiteAccount.INSTANCE.mayOpen(c)) return;
         if ("legacy".equals(BuildConfig.FLAVOR) || "planner".equals(BuildConfig.FLAVOR)) CalSync.syncBackground(c);
         Scheduler.reschedule(c);
     }

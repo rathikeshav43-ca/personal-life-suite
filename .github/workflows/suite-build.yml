@@ -36,6 +36,14 @@ jobs:
         run: python tools/finance-ui-test.py --screenshots ui-test-results
       - name: Test finance form details and selection persistence
         run: python tools/finance-detail-test.py --screenshots ui-test-results/details
+      - name: Test Excel bulk import preview and validation
+        run: python tools/finance-excel-test.py --screenshots ui-test-results/excel
+      - name: Test reimbursement claims and party creation
+        run: python tools/finance-claims-test.py --screenshots ui-test-results/claims
+      - name: Test asset and insurance registers
+        run: python tools/finance-register-test.py --screenshots ui-test-results/registers
+      - name: Test routine template editor and advance reminder selection
+        run: python tools/planner-template-test.py --screenshots ui-test-results/planner
       - name: Save finance browser test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -61,6 +69,16 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Optional Firebase client configuration (private builds)
+        env:
+          SUITE_FIREBASE_CONFIG: ${{ secrets.SUITE_FIREBASE_CONFIG }}
+        run: |
+          if [ -n "$SUITE_FIREBASE_CONFIG" ]; then
+            printf '%s' "$SUITE_FIREBASE_CONFIG" > app/suite-google-services.json
+            python3 tools/suite-firebase-config.py --validate app/suite-google-services.json
+          else
+            echo "No Firebase client configuration: local-only APKs"
+          fi
       - name: Finance accounting helper smoke tests
         run: node tools/finance-smoke.cjs
       - name: Build and run existing unit tests

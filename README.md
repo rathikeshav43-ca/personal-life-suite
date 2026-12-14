@@ -1,3 +1,15 @@
+# Phase 5: optional shared Firebase identity
+
+Read [PHASE5_README.md](PHASE5_README.md) before configuring Firebase. App records remain local; only optional shared profile and authentication go online.
+
+# Phase 4.3 — Tasks, routine editing, local profiles and finance workflows (16.3-dev)
+
+See [PHASE43_README.md](PHASE43_README.md). This was the Phase 4.3 baseline. Existing package IDs and the Phase 4.2 Excel import remain unchanged. Earlier documentation is historical. Use test data; Android compilation and native-device tests are pending.
+
+# Phase 4.2 — Excel bulk transaction import (16.2-dev)
+
+See [PHASE42_README.md](PHASE42_README.md) for the new import workflow and test limitations. The earlier documentation is historical.
+
 # Phase 4.1 — interaction reliability
 
 See [PHASE41_README.md](PHASE41_README.md) for this update, test evidence and outstanding device checks.
@@ -24,8 +36,8 @@ This is a complete replacement source tree, not a patch. It includes Phase 1, Ph
 
 ## Phase 4 scope and limitations
 
-See `PHASE4_README.md` for the current changes, test evidence and device acceptance checklist. Earlier phase documents are historical; this README and Phase 4 notes take precedence. This is a development preview with provisional branding, not a legally or medically certified product. Use dummy data only.
+See `PHASE4_README.md` for the current changes, test evidence and device acceptance checklist. Earlier phase documents are historical; Phase 5 notes take precedence. This is a development preview with provisional branding, not a legally or medically certified product. Use dummy data only.
 
-Finance continues to use the existing local HTML engine, now with native CSV export and an inspection-only JSON data snapshot; Excel workbook import/export, restore, unified native ledger and live Tally remain disabled or unfinished. Focus Studio adds profile guidance, not device-wide automatic blocking. Daily medicine reminders are approximate and must not be relied upon for critical medication. No professional services or health device integration are enabled. Encryption, migration and general backup/restore remain unverified or unfinished.
+Finance continues to use the existing local HTML engine, now with native CSV export and an inspection-only JSON data snapshot; Excel bulk transaction import is now implemented in source; Excel statement export, restore, unified native ledger and live Tally remain unfinished. Focus Studio adds profile guidance, not device-wide automatic blocking. Daily medicine reminders are approximate and must not be relied upon for critical medication. No professional services or health device integration are enabled. Encryption, migration and general backup/restore remain unverified or unfinished.
 
 Android compilation and device testing were not performed in the preparation environment (no Android SDK/emulator). CI runs finance helper tests, browser UI tests, Gradle compilation and JVM unit tests, preserving Gradle logs if that step is reached. An optional native emulator navigation test is available on manual workflow dispatch (native_ui). APKs are debug builds; signing keys may change across CI runs. Never uninstall an app containing records to bypass a signing mismatch. Preserve existing apps and data.
