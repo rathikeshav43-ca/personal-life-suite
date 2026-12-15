@@ -1,3 +1,11 @@
+# Phase 5.2 — Bank of Baroda direct statement import
+
+See [PHASE52_README.md](PHASE52_README.md) for the manual classification workflow, limitations, tests, and privacy notes. Version 17.0.2-dev (24). Prior notes are historical. Retain your persistent signing secrets and Firebase configuration.
+
+# Phase 5.1 update — persistent private signing
+
+Read [SIGNING_SETUP.md](SIGNING_SETUP.md) before generating or installing APKs. Existing records are offline; uninstalling may lose them. Main builds now require the four signing secrets. Firebase setup remains in [PHASE5_README.md](PHASE5_README.md).
+
 # Phase 5: optional shared Firebase identity
 
 Read [PHASE5_README.md](PHASE5_README.md) before configuring Firebase. App records remain local; only optional shared profile and authentication go online.

@@ -292,6 +292,7 @@ private fun FinancePreview(act: MainActivity, section: String, drawerOpen: Boole
     var web by remember { mutableStateOf<WebView?>(null) }
     var ready by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
+    var dataActionsExpanded by remember { mutableStateOf(false) }
     val templatePicker=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { uri ->
         if(uri!=null) exportScope.launch {
             val ok=withContext(Dispatchers.IO) { runCatching { act.assets.open("finance_import_template.xlsx").use { src -> act.contentResolver.openOutputStream(uri,"wt")?.use { dst -> src.copyTo(dst) } ?: error("No output stream") } }.isSuccess }
@@ -313,15 +314,36 @@ private fun FinancePreview(act: MainActivity, section: String, drawerOpen: Boole
         }
     }
 
+    val bankPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if(uri!=null && Lock.unlocked.value) exportScope.launch {
+            importing=true
+            val parsed=withContext(Dispatchers.IO) { runCatching {
+                val rows=act.contentResolver.openInputStream(uri)?.use { FinanceWorkbook.readBank(it) } ?: error("Cannot open statement")
+                JSONArray().apply { rows.forEach { row -> put(JSONArray(row)) } }.toString()
+            } }
+            importing=false
+            if(Lock.unlocked.value && ready) {
+                parsed.onSuccess { payload -> dataActionsExpanded=false;web?.evaluateJavascript("window.suitePreviewBank&&suitePreviewBank(JSON.parse("+JSONObject.quote(payload)+"))",null) }
+                    .onFailure { toast(act,it.message?.take(180) ?: "Invalid Bank of Baroda workbook") }
+            }
+        }
+    }
+
     val sectionCallback by rememberUpdatedState(onSection)
     LaunchedEffect(ready,section) { if(ready) web?.evaluateJavascript("window.suiteNavigate&&suiteNavigate("+JSONObject.quote(section)+")",null) }
     LaunchedEffect(ready,quickRequest) { if(ready && quickRequest!=0L) web?.evaluateJavascript("(function(){if(typeof openQuickAdd!=='function')return false;openQuickAdd();return true})()") { result -> if(result=="true")onQuickOpened() } }
     Column(Modifier.fillMaxSize()) {
         if(section=="data") {
+        OutlinedButton(onClick={dataActionsExpanded=!dataActionsExpanded},modifier=Modifier.fillMaxWidth().padding(horizontal=12.dp)){Text(if(dataActionsExpanded) "− Import / export tools" else "+ Import / export tools")}
+        if(dataActionsExpanded) {
         Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(enabled=ready&&!importing,onClick={templatePicker.launch("PLS_Finance_Import_Template.xlsx")},modifier=Modifier.weight(1f)){Text("↓ Excel template")}
                 Button(enabled=ready&&!importing,onClick={importPicker.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))},modifier=Modifier.weight(1f)){Text(if(importing) "Reading…" else "↑ Import Excel")}
+            }
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                Button(enabled=ready&&!importing,onClick={bankPicker.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))},modifier=Modifier.weight(1f)){Text("↑ BOB statement")}
+                OutlinedButton(enabled=ready&&!importing,onClick={dataActionsExpanded=false;web?.evaluateJavascript("window.suiteResumeBank&&suiteResumeBank()",null)},modifier=Modifier.weight(1f)){Text("Resume review")}
             }
             OutlinedButton(enabled=ready&&pendingCsv==null&&pendingSnapshot==null,onClick={
                 confirm(act,"Export all transactions as unencrypted CSV? Choose a private destination.","Export") {
@@ -352,6 +374,7 @@ private fun FinancePreview(act: MainActivity, section: String, drawerOpen: Boole
             },modifier=Modifier.fillMaxWidth()){Text("Export data snapshot (JSON)")}
         }
         Text("Unencrypted exports. Excel imports are previewed before saving. Restore and live Tally are unavailable.",modifier=Modifier.padding(horizontal=12.dp,vertical=3.dp),color=p.mu,style=MaterialTheme.typography.bodySmall)
+        }
         }
     AndroidView(modifier = Modifier.weight(1f).fillMaxWidth(), factory = { c ->
         WebView(c).apply {

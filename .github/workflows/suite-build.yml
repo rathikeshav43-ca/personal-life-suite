@@ -38,6 +38,8 @@ jobs:
         run: python tools/finance-detail-test.py --screenshots ui-test-results/details
       - name: Test Excel bulk import preview and validation
         run: python tools/finance-excel-test.py --screenshots ui-test-results/excel
+      - name: Test bank statement review and manual posting
+        run: python tools/finance-bank-test.py --screenshots ui-test-results/bank
       - name: Test reimbursement claims and party creation
         run: python tools/finance-claims-test.py --screenshots ui-test-results/claims
       - name: Test asset and insurance registers
@@ -79,15 +81,56 @@ jobs:
           else
             echo "No Firebase client configuration: local-only APKs"
           fi
+      - name: Prepare persistent private APK signing key
+        id: signing
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          KEYSTORE_B64: ${{ secrets.PLS_SIGNING_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.PLS_SIGNING_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PLS_SIGNING_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.PLS_SIGNING_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_B64" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo '::error::Configure all four PLS_SIGNING_* repository secrets before building installable main-branch APKs. See SIGNING_SETUP.md.'
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/pls-signing.keystore"
+          test -s "$RUNNER_TEMP/pls-signing.keystore"
+          echo "PLS_SIGNING_STORE_FILE=$RUNNER_TEMP/pls-signing.keystore" >> "$GITHUB_ENV"
+          echo 'stable=true' >> "$GITHUB_OUTPUT"
+      - name: Test offline bank workbook parser
+        run: |
+          mkdir -p /tmp/pls-bank-test
+          javac -d /tmp/pls-bank-test app/src/main/java/com/dayroutine/app/FinanceWorkbook.java tools/BankWorkbookSmoke.java
+          java -cp /tmp/pls-bank-test BankWorkbookSmoke
       - name: Finance accounting helper smoke tests
         run: node tools/finance-smoke.cjs
       - name: Build and run existing unit tests
+        env:
+          PLS_SIGNING_STORE_PASSWORD: ${{ steps.signing.outputs.stable == 'true' && secrets.PLS_SIGNING_STORE_PASSWORD || '' }}
+          PLS_SIGNING_KEY_ALIAS: ${{ steps.signing.outputs.stable == 'true' && secrets.PLS_SIGNING_KEY_ALIAS || '' }}
+          PLS_SIGNING_KEY_PASSWORD: ${{ steps.signing.outputs.stable == 'true' && secrets.PLS_SIGNING_KEY_PASSWORD || '' }}
         shell: bash
         run: |
           set -o pipefail
           mkdir -p build-logs
           bash ./gradlew :app:assemble${{ matrix.task }}Debug :app:test${{ matrix.task }}DebugUnitTest --no-daemon --console=plain --stacktrace 2>&1 | tee build-logs/${{ matrix.label }}.log
+      - name: Verify APK signature and record public certificate fingerprint
+        if: steps.signing.outputs.stable == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          signer=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -type f -name apksigner | sort -V | tail -1)
+          test -n "$signer"
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/${{ matrix.flavor }}/debug/*.apk)
+          test "${#apks[@]}" -eq 1
+          "$signer" verify --print-certs "${apks[0]}" | tee build-logs/${{ matrix.label }}-certificate.txt
       - uses: actions/upload-artifact@v4
+        if: steps.signing.outputs.stable == 'true'
         with:
           name: ${{ matrix.label }}-debug
           path: app/build/outputs/apk/${{ matrix.flavor }}/debug/*.apk
@@ -97,7 +140,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.label }}-build-log
-          path: build-logs/${{ matrix.label }}.log
+          path: build-logs/${{ matrix.label }}*
           if-no-files-found: ignore
       - name: Save unit-test report if available
         if: always()
@@ -106,6 +149,10 @@ jobs:
           name: ${{ matrix.label }}-unit-test-report
           path: app/build/reports/tests/test${{ matrix.task }}DebugUnitTest/
           if-no-files-found: ignore
+
+      - name: Remove temporary signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/pls-signing.keystore"
 
   native-ui:
     if: github.event_name == 'workflow_dispatch' && inputs.native_ui

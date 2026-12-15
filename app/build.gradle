@@ -11,8 +11,8 @@ android {
         applicationId 'com.dayroutine.app'
         minSdk 26
         targetSdk 34
-        versionCode 22
-        versionName '17.0-dev'
+        versionCode 24
+        versionName '17.0.2-dev'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         // Emergency-vault server settings. CI writes app/google-services.json (fetched with a short-lived
@@ -48,6 +48,26 @@ android {
         flavor.buildConfigField 'String', 'SUITE_FB_PROJECT', groovy.json.JsonOutput.toJson(client != null ? suiteConfig.project_info.project_id : '')
         flavor.buildConfigField 'String', 'SUITE_FB_APP_ID', groovy.json.JsonOutput.toJson(client?.client_info?.mobilesdk_app_id ?: '')
         flavor.buildConfigField 'String', 'SUITE_FB_API_KEY', groovy.json.JsonOutput.toJson(client?.api_key?.getAt(0)?.current_key ?: '')
+    }
+    // CI must reuse the owner's private key for installable development APKs.
+    // Local builds and emulator-only tests can still use the default debug key.
+    def stableSigningPath = System.getenv('PLS_SIGNING_STORE_FILE')
+    if (stableSigningPath) {
+        def stableStore = file(stableSigningPath)
+        def stablePassword = System.getenv('PLS_SIGNING_STORE_PASSWORD')
+        def stableAlias = System.getenv('PLS_SIGNING_KEY_ALIAS')
+        def stableKeyPassword = System.getenv('PLS_SIGNING_KEY_PASSWORD')
+        if (!stableStore.isFile() || !stablePassword || !stableAlias || !stableKeyPassword) {
+            throw new GradleException('Incomplete persistent APK signing configuration')
+        }
+        signingConfigs {
+            debug {
+                storeFile stableStore
+                storePassword stablePassword
+                keyAlias stableAlias
+                keyPassword stableKeyPassword
+            }
+        }
     }
     buildTypes {
         debug { }
