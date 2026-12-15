@@ -31,7 +31,8 @@ object SuiteProfile {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Text(if(first)"Make ${Suite.title} yours" else "Your profile",style=MaterialTheme.typography.headlineSmall)
             Text(if(linked)"Shared name and age are managed in Shared account. Your app-specific goal stays local." else "Use a local profile, or optionally link a verified shared account across the four apps.")
-            OutlinedButton(onClick=onAccount,modifier=Modifier.fillMaxWidth()){Text(if(linked)"Manage shared account" else "Connect shared account") }
+            OutlinedButton(onClick=onAccount,modifier=Modifier.fillMaxWidth()){Text(if(linked)"Manage shared account" else "Connect shared account (Google / mobile / email)") }
+            if(!SuiteAccount.configured()) Text("Cloud login is not configured in this APK. You can still create a local profile.",color=MaterialTheme.colorScheme.error)
             OutlinedTextField(name,{name=it.take(80)},label={Text("Display name")},enabled=!linked,singleLine=true,modifier=Modifier.fillMaxWidth())
             if(Suite.health || Suite.finance) OutlinedTextField(age,{age=it.filter(Char::isDigit).take(3)},label={Text("Age in years (optional)")},enabled=!linked,isError=!validAge,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),supportingText={Text("18–120; not used to generate medical or investment advice.")},modifier=Modifier.fillMaxWidth())
             OutlinedTextField(goal,{goal=it.take(250)},label={Text(hint)},minLines=2,modifier=Modifier.fillMaxWidth())

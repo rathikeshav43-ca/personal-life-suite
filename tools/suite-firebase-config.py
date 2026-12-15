@@ -44,5 +44,8 @@ if __name__ == '__main__':
         if not args.validate:
             Path(args.out).write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
         print('Validated four Android clients in one Firebase project.')
+        missing_google = [c['client_info']['android_client_info']['package_name'] for c in result['client'] if not any(o.get('client_type') == 3 and o.get('client_id') for o in c.get('oauth_client', []))]
+        if missing_google:
+            print('Google sign-in unavailable for: ' + ', '.join(missing_google) + '. Enable Google provider and download updated client config.')
     except (KeyError, OSError, ValueError, TypeError) as exc:
         parser.exit(1, f'Invalid configuration: {exc}\n')

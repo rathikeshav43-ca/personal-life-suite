@@ -1,4 +1,4 @@
-# Private test terms — version 2026-12-15-private-v4
+# Private test terms — version 2026-12-16-private-v5
 
 **Status:** Private adult development testing, not an offer to the public. These draft terms are for the repository owner and authorised testers. The owner must identify the actual publisher, legal name, postal/email contact and grievance channel before any external distribution. Do not use real sensitive data until the security and migration review is complete.
 
@@ -12,3 +12,5 @@
 8. Changes. Material changes require a revised notice and renewed acceptance where appropriate. Stop using the preview if you disagree. The version and time of acceptance are stored locally.
 
 9. Shared information and profiles. The local profile is designed for one adult owner per installed application, not multiple separately authenticated people inside a single Android user profile. Phase 5 offers optional Firebase identity shared by the four applications; binding an installation to one account does not migrate or synchronise local records. Use separate Android user profiles or devices for different owners. Sign-out does not erase records. Only use authorised data. Manual sharing uses another app selected by the user and is not emergency monitoring or live calendar collaboration. Manual insurance and asset values are reference records, not advice or live quotes. Reimbursement records and historical valuations must be reconciled before relying on reports.
+
+Phase 5.3: Support telephone +91 9370979499. Optional Google and mobile OTP sign-in, when configured, use Firebase Authentication. Google processes phone numbers for verification and abuse prevention; SMS may incur charges. Linking providers to the same verified UID does not transfer any local records. Do not send passwords, OTPs, keys or unredacted personal data to support. The support contact is not a formal public grievance mechanism.

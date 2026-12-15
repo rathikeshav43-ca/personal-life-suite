@@ -7,7 +7,7 @@ object SuiteNavigation {
         "Transactions" to listOf("entries" to "Transactions", "income" to "Income", "accounts" to "Accounts", "people" to "People & loans", "recurring" to "Recurring entries"),
         "Wealth" to listOf("networth" to "Net worth", "investments" to "Investments", "goals" to "Goals"),
         "Reports" to listOf("monthly" to "Monthly analysis", "cashflow" to "Cash flow", "tax" to "Tax reports", "returns" to "Returns analysis"),
-        "Tools" to listOf("rules" to "Rules", "data" to "Data & exports", "tally" to "Tally tools")
+        "Tools" to listOf("rules" to "Rules", "data" to "Data & exports")
     )
     private val sections = financeGroups.flatMap { it.second }.toMap()
     fun financeGroup(id: String) = financeGroups.firstOrNull { group -> group.second.any { it.first==id } }?.first ?: "Home"

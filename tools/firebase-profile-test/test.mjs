@@ -11,10 +11,14 @@ async function denied(p){await assertFails(p);count++}
 const a=env.authenticatedContext('adult-a',{email_verified:true}).firestore();
 const b=env.authenticatedContext('adult-b',{email_verified:true}).firestore();
 const unverified=env.authenticatedContext('adult-a',{email_verified:false}).firestore();
+const phone=env.authenticatedContext('adult-phone',{phone_number:'+16505553434'}).firestore();
 const guest=env.unauthenticatedContext().firestore();
 const profile={displayName:'Test adult',age:'40',schema:1};
 try {
  await env.clearFirestore();
+ await allowed(setDoc(doc(phone,'plsProfiles/adult-phone'),profile));
+ await allowed(getDoc(doc(phone,'plsProfiles/adult-phone')));
+ await denied(getDoc(doc(phone,'plsProfiles/adult-a')));
  await denied(setDoc(doc(guest,'plsProfiles/adult-a'),profile));
  await denied(setDoc(doc(unverified,'plsProfiles/adult-a'),profile));
  await allowed(setDoc(doc(a,'plsProfiles/adult-a'),profile));

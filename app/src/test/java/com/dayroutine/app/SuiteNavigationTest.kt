@@ -7,10 +7,11 @@ import java.time.LocalDate
 class SuiteNavigationTest {
     @Test fun everyFinanceSectionHasOneGroup() {
         val ids = SuiteNavigation.financeGroups.flatMap { it.second }.map { it.first }
-        assertEquals(16, ids.size)
+        assertEquals(15, ids.size)
         assertEquals(ids.size, ids.distinct().size)
         assertTrue(ids.all(SuiteNavigation::financeValid))
         assertFalse(SuiteNavigation.financeValid("unknown"))
+        assertFalse(SuiteNavigation.financeValid("tally"))
         assertEquals("Reports", SuiteNavigation.financeGroup("cashflow"))
     }
     @Test fun dateCirclesKeepSelectedDay() {

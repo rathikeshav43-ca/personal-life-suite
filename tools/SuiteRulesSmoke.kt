@@ -25,7 +25,7 @@ fun main() {
     check(SuiteRules.csvCell("  @SUM(1)")=="\"'  @SUM(1)\"")
     val day=LocalDate.of(2026,12,12)
     val sections=SuiteNavigation.financeGroups.flatMap{it.second}.map{it.first}
-    check(sections.size==16 && sections.distinct().size==16)
+    check(sections.size==15 && sections.distinct().size==15)
     check(sections.all(SuiteNavigation::financeValid))
     check(!SuiteNavigation.financeValid("missing"))
     check(SuiteNavigation.financeGroup("cashflow")=="Reports")

@@ -31,6 +31,7 @@ class SuiteNavigationSmokeTest {
         val context = inst.targetContext
         check(SuiteConsent.accept(context))
         check(SuiteProfile.skip(context))
+        check(SuiteHelp.markSeen(context))
         if (Suite.planner || Suite.journal || Suite.health) {
             android.os.ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")).use { it.readBytes() }
         }
@@ -47,6 +48,7 @@ class SuiteNavigationSmokeTest {
                     absent("finance_unlock")
                     click("dock_Reports"); click("finance_cashflow")
                     absent("finance_unlock")
+                    click("dock_Tools"); absent("finance_tally"); click("route_help"); rule.onNodeWithText("Help & getting started").assertIsDisplayed()
                     click("dock_Tools"); click("route_preferences")
                     absent("finance_unlock")
                     click("dock_Home"); absent("finance_unlock")
@@ -77,6 +79,7 @@ class SuiteNavigationSmokeTest {
         val context = inst.targetContext
         check(SuiteConsent.accept(context))
         check(SuiteProfile.skip(context))
+        check(SuiteHelp.markSeen(context))
         android.os.ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")).use { it.readBytes() }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             fun click(tag: String) { rule.onNodeWithTag(tag).assertIsDisplayed().performClick(); rule.waitForIdle() }

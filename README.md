@@ -1,3 +1,7 @@
+# Phase 5.3 — Getting started, bank imports and shared sign-in
+
+Version 17.0.3-dev (25). See [PHASE53_README.md](PHASE53_README.md) for configuration, tests and limitations. Mobile Tally integration has been removed from the user-facing app; legacy ledger metadata is preserved for compatibility. Keep existing signing secrets and do not uninstall apps with important data. The following older notes are historical.
+
 # Phase 5.2 — Bank of Baroda direct statement import
 
 See [PHASE52_README.md](PHASE52_README.md) for the manual classification workflow, limitations, tests, and privacy notes. Version 17.0.2-dev (24). Prior notes are historical. Retain your persistent signing secrets and Firebase configuration.

@@ -1,4 +1,4 @@
-# Separate privacy notice — version 2026-12-15-private-v4
+# Separate privacy notice — version 2026-12-16-private-v5
 
 **Controller/operator:** private repository owner; legal identity and reachable grievance email must be completed and published before any external release. This is a draft notice for private adult testing only.
 
@@ -22,3 +22,5 @@ Phase 4.3: The optional local adult profile contains a display name, an optional
 ## Phase 5: optional shared Firebase identity
 
 If you choose to connect, Firebase Authentication handles email/password authentication, verification, reset, tokens and associated service metadata; Firestore stores only a shared display name, optional adult age and schema number at `plsProfiles/{uid}`. A local profile copy and UID/project binding are retained to allow offline use by the same signed-in owner. App-specific goals and actual records are excluded from this cloud feature. The four separate installations share the online account, not their local record databases. Each installation has its own sign-in session. Firebase is a third-party processor/service; review its terms and processing locations. Processing is optional and consent is requested before linking local records. The local profile can be edited in-app; cloud corrections use Shared account. Signing out retains the binding and local records and does not delete the account. A verified profile may be deleted through the project operator, who must also handle account deletion requests and retention policies before external distribution. Existing legacy emergency-vault functions are outside this split-app account feature. Do not use real sensitive records until the full security review is complete.
+
+Phase 5.3: Support telephone +91 9370979499. Optional Google and mobile OTP sign-in, when configured, use Firebase Authentication. Google processes phone numbers for verification and abuse prevention; SMS may incur charges. Linking providers to the same verified UID does not transfer any local records. Do not send passwords, OTPs, keys or unredacted personal data to support. The support contact is not a formal public grievance mechanism.

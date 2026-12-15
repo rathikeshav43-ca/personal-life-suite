@@ -10,7 +10,7 @@ import argparse, re, json
 parser=argparse.ArgumentParser(); parser.add_argument('--screenshots',default='ui-test-results'); parser.add_argument('--executable'); parser.add_argument('--storage-shim',action='store_true'); args=parser.parse_args()
 out=Path(args.screenshots); out.mkdir(parents=True,exist_ok=True)
 html=Path('app/src/finance/assets/finance_pro.html').read_text(); routes=re.findall(r'"([a-z]+)" to "[^"]+"',Path('app/src/main/java/com/dayroutine/app/SuiteNavigation.kt').read_text())
-assert len(routes)==len(set(routes))==16, routes
+assert len(routes)==len(set(routes))==15, routes
 checks=[]; issues=[]
 def check(ok,msg):
     checks.append((bool(ok),msg)); print(('PASS ' if ok else 'FAIL ')+msg)
@@ -42,8 +42,9 @@ with sync_playwright() as w:
             check(dims['scroll']<=width+2 and dims['client']<=width+2 and dims['visual']<=width+2,f'{width}px {id}: no document-wide horizontal overflow {dims}')
             over=visible_overflow(page)
             if over: issues.append((width,id,over))
-            if width==360 and id in ['dashboard','entries','accounts','data','tally','returns']: page.screenshot(path=str(out/f'finance-{id}-{width}.png'))
+            if width==360 and id in ['dashboard','entries','accounts','data','returns']: page.screenshot(path=str(out/f'finance-{id}-{width}.png'))
         navigate(page,'dashboard')
+        check(not page.evaluate("suiteNavigate('tally')") and page.locator('#panel-tally').count()==0,'Tally route and panel removed')
         check(not page.locator('.header').is_visible() and not page.locator('.tabs').is_visible() and page.locator('#suiteFinanceNav').count()==0,'no duplicate legacy or bottom navigation')
         check(not page.locator('#suitePeriod').evaluate('(el)=>el.open'),'report filters initially collapsed')
         if width==360:

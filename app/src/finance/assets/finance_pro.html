@@ -768,7 +768,6 @@
   <div class="tab" onclick="switchTab('recurring')">🔁 Recurring</div>
   <div class="tab" onclick="switchTab('rules')">⚙ Rules</div>
   <div class="tab" onclick="switchTab('data')">📦 Data</div>
-  <div class="tab" onclick="switchTab('tally')">🧾 Tally Prime</div>
   <div class="tab" onclick="switchTab('returns')">📊 Returns Analysis</div>
   <div class="tab" onclick="switchTab('goals')">🎯 Goals</div>
   <div class="tab" onclick="switchTab('people')">👥 People</div>
@@ -883,9 +882,9 @@
       <div id="txTypeHint" class="transaction-hint info">Expense fields are enabled for actual spending.</div>
 
       <details class="advanced-entry-details" id="entryAdvancedDetails">
-        <summary>Advanced: Tally mapping, cash flow and tax</summary>
+        <summary>Advanced: ledger mapping, cash flow and tax</summary>
         <div class="advanced-entry-body">
-          <div class="form-section-title">Tally ledger override</div>
+          <div class="form-section-title">Ledger override</div>
           <div class="form-grid">
             <div class="form-group"><label>Main Ledger / Particular</label><select id="inp-tally-main-ledger" onchange="updateJournalPreview()"><option value="">Auto-map</option></select></div>
             <div class="form-group"><label>Cash / Bank Ledger</label><select id="inp-tally-account-ledger" onchange="updateJournalPreview()"><option value="">Auto-map</option></select></div>
@@ -960,7 +959,6 @@
             <th>Debit</th>
             <th>Credit</th>
             <th onclick="sortBy('Amount')">Amount <span class="sort-icon">↕</span></th>
-            <th>Tally</th>
             <th></th>
           </tr>
         </thead>
@@ -1448,128 +1446,6 @@
   </div>
 
 
-
-  <!-- ===================== TALLY PRIME PANEL ===================== -->
-  <div id="panel-tally" class="panel">
-    <div class="section-header">
-      <div>
-        <div class="section-title">TallyPrime — Bidirectional Ledger & Voucher Exchange</div>
-        <div class="section-subtitle">Maintain ledgers and vouchers with simplified double-entry treatment. Advances, recoveries and principal repayments are kept outside income and expense analysis.</div>
-      </div>
-      <div class="inline-flex gap-8">
-        <span id="tallyStatus" class="tally-status">● Not connected</span>
-        <button class="btn btn-info btn-sm" onclick="testTallyConnection()">Test Connection</button>
-      </div>
-    </div>
-
-    <div class="tally-grid">
-      <div class="tally-card">
-        <h3>1) Connection Settings</h3>
-        <div class="form-group mb-12"><label>TallyPrime URL</label><input id="tally-url" value="http://localhost:9000" placeholder="http://localhost:9000"></div>
-        <div class="form-group mb-12"><label>Company Name in Tally</label><input id="tally-company" placeholder="Exact company name as opened in Tally"></div>
-        <div class="form-group mb-12"><label>Auto-create missing ledgers before posting?</label><select id="tally-autocreate"><option value="No">No</option><option value="Yes">Yes</option></select></div>
-        <div class="form-group mb-12"><label>Auto-post new entries?</label><select id="tally-autopost"><option value="No">No</option><option value="Yes">Yes</option></select></div>
-        <div class="form-actions"><button class="btn btn-primary" onclick="saveTallySettingsFromUI()">Save Settings</button><button class="btn btn-ghost" onclick="loadTallySettingsIntoUI()">Reset</button></div>
-        <p class="text-muted mt-12" style="font-size:0.78rem;line-height:1.5">Keep the relevant company open in TallyPrime. Open Life OS only through Start_Life_OS_Tally.bat so that the local Node.js bridge can forward XML requests to port 9000.</p>
-      </div>
-
-      <div class="tally-card">
-        <h3>2) Default Ledger Groups</h3>
-        <div class="form-grid">
-          <div class="form-group"><label>Cash Ledger Group</label><input id="tally-group-cash" value="Cash-in-Hand"></div>
-          <div class="form-group"><label>Bank Ledger Group</label><input id="tally-group-bank" value="Bank Accounts"></div>
-          <div class="form-group"><label>Expense Ledger Group</label><input id="tally-group-expense" value="Indirect Expenses"></div>
-          <div class="form-group"><label>Income Ledger Group</label><input id="tally-group-income" value="Indirect Incomes"></div>
-          <div class="form-group"><label>Investment Ledger Group</label><input id="tally-group-invest" value="Investments"></div>
-          <div class="form-group"><label>Loans / Advances Group</label><input id="tally-group-loan" value="Loans & Advances (Asset)"></div>
-        </div>
-      </div>
-
-      <div class="tally-card">
-        <h3>3) Quick Synchronisation</h3>
-        <div class="form-actions">
-          <button class="btn btn-info" onclick="syncTallyLedgerMasters()">↓ Pull Ledgers from Tally</button>
-          <button class="btn btn-success" onclick="pushSelectedTallyLedgers()">↑ Push Selected Ledgers</button>
-          <button class="btn btn-ghost" onclick="createMissingTallyLedgers()">Create Auto-Mapped Missing Ledgers</button>
-        </div>
-        <div class="mt-12" id="tallyMasterSummary"></div>
-        <div class="tally-danger-note mt-12">For the first run, keep automatic creation and posting set to No. Pull the Tally ledgers, review the mapping, and then push only selected records.</div>
-      </div>
-    </div>
-
-    <div class="tally-card">
-      <div class="section-header" style="margin-bottom:12px">
-        <div><h3 style="margin:0">Ledger Master Workspace</h3><div class="tally-compact">Create and maintain ledger masters locally in Tally-style format. Synced Tally ledgers can also be edited locally and pushed back deliberately.</div></div>
-        <span class="tally-chip" id="tallyLedgerEditMode">New ledger</span>
-      </div>
-      <input type="hidden" id="tally-ledger-id">
-      <div class="tally-ledger-form-grid">
-        <div class="form-group"><label>Ledger Name *</label><input id="tally-ledger-name" placeholder="e.g. HDFC Bank"></div>
-        <div class="form-group"><label>Under / Parent Group *</label><input id="tally-ledger-parent" list="tally-group-list" placeholder="e.g. Bank Accounts"><datalist id="tally-group-list"></datalist></div>
-        <div class="form-group"><label>Opening Balance</label><input type="number" step="0.01" id="tally-ledger-opening" placeholder="0"></div>
-        <div class="form-group"><label>Opening Nature</label><select id="tally-ledger-opening-nature"><option value="Dr">Dr</option><option value="Cr">Cr</option></select></div>
-        <div class="form-group"><label>GSTIN</label><input id="tally-ledger-gstin" maxlength="15" placeholder="Optional"></div>
-        <div class="form-group"><label>PAN</label><input id="tally-ledger-pan" maxlength="10" placeholder="Optional"></div>
-        <div class="form-group"><label>Bill-wise Details</label><select id="tally-ledger-billwise"><option value="No">No</option><option value="Yes">Yes</option></select></div>
-        <div class="form-group"><label>Cost Centres</label><select id="tally-ledger-costcentre"><option value="No">No</option><option value="Yes">Yes</option></select></div>
-        <div class="form-group span-2"><label>Address</label><input id="tally-ledger-address" placeholder="Optional address"></div>
-      </div>
-      <div class="form-actions mt-12">
-        <button class="btn btn-primary" onclick="saveLocalTallyLedger()">Save Local Ledger</button>
-        <button class="btn btn-ghost" onclick="clearTallyLedgerForm()">Clear Form</button>
-        <button class="btn btn-info" onclick="pushAllLocalTallyLedgers()">Push All Unsynced Ledgers</button>
-        <button class="btn btn-ghost" onclick="downloadSelectedLedgerXML()">Download Selected XML</button>
-      </div>
-
-      <div class="tally-master-toolbar">
-        <input type="search" id="tally-ledger-search" placeholder="Search ledger name, group, GSTIN or PAN…" oninput="renderTallyLedgerTable()">
-        <button class="btn btn-ghost btn-sm" onclick="toggleAllTallyLedgerChecks(true)">Select All</button>
-        <button class="btn btn-ghost btn-sm" onclick="toggleAllTallyLedgerChecks(false)">Clear Selection</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteSelectedLocalTallyLedgers()">Delete Selected Local</button>
-      </div>
-      <div class="table-wrap" style="max-height:430px">
-        <table class="tally-master-table">
-          <thead><tr><th>✓</th><th>Ledger Name</th><th>Under Group</th><th>Opening</th><th>GST / PAN</th><th>Source</th><th>Sync</th><th>Action</th></tr></thead>
-          <tbody id="tallyLedgerMasterTable"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="two-col mt-20">
-      <div class="tally-card">
-        <h3>Auto-Mapped Ledgers Required by Finance Entries</h3>
-        <div id="tallyNeededLedgers" class="tally-ledger-list"></div>
-      </div>
-      <div class="tally-card">
-        <h3>Voucher Exchange — Tally ⇄ HTML</h3>
-        <div class="tally-date-row">
-          <div class="form-group"><label>From Date</label><input type="date" id="tally-import-from"></div>
-          <div class="form-group"><label>To Date</label><input type="date" id="tally-import-to"></div>
-          <div class="form-group"><label>Voucher Type</label><select id="tally-import-vtype"><option value="All">All Accounting Vouchers</option><option value="Payment">Payment</option><option value="Receipt">Receipt</option><option value="Contra">Contra</option><option value="Journal">Journal</option><option value="Sales">Sales</option><option value="Purchase">Purchase</option></select></div>
-        </div>
-        <div class="form-actions mt-12">
-          <button class="btn btn-ghost btn-sm" onclick="setTallyImportFY(-1)">Previous FY</button>
-          <button class="btn btn-ghost btn-sm" onclick="setTallyImportFY(0)">Current FY</button>
-          <button class="btn btn-info" onclick="pullTallyVouchersToHtml()">↓ Import Entries from Tally</button>
-          <button class="btn btn-primary" onclick="postFilteredEntriesToTally()">↑ Export Filtered HTML Entries</button>
-          <button class="btn btn-ghost" onclick="downloadFilteredTallyXML()">Download Voucher XML</button>
-        </div>
-        <div class="tally-danger-note mt-12">The date range must fall within the period of the company loaded in TallyPrime. For a company showing 1-Apr-2025 to 31-Mar-2026, select Previous FY or enter 01/04/2025 to 31/03/2026.</div>
-        <div id="tallyPostSummary" class="mt-12 text-muted" style="font-size:0.82rem"></div>
-      </div>
-    </div>
-
-    <div class="two-col mt-20">
-      <div class="tally-card">
-        <h3>Recent Sync Log</h3>
-        <div id="tallySyncLog" class="tally-sync-log"></div>
-      </div>
-      <div class="tally-card">
-        <h3>XML Preview / Error Details</h3>
-        <textarea id="tallyXmlPreview" class="xml-preview" readonly></textarea>
-      </div>
-    </div>
-  </div>
 
   <!-- ===================== RETURNS ANALYSIS PANEL ===================== -->
   <div id="panel-returns" class="panel">
@@ -2947,7 +2823,7 @@ function addEntry() {
   if(splitEntries.length>0)splitEntries.forEach(se=>entries.unshift(se));else entries.unshift(entry);
   try { saveEntries(); } catch (_) { entries=oldEntries;showToast('Could not save transaction. Free storage and retry.','error');return; }populateMonthDropdowns();invalidateDashCache();renderAll('all');clearForm();
   showToast(splitEntries.length>0?`Split into ${splitEntries.length} entries ✓`:(MONEY_MOVEMENT_TYPES.has(txType)?'Journal movement recorded ✓':'Entry added ✓'));
-  if(tallySettings.autoPost==='Yes'){const toPost=splitEntries.length>0?splitEntries:[entry];toPost.forEach(x=>postEntryToTally(x.id));}
+  // Mobile suite never posts entries to external accounting software.
   if(txType==='Expense'){
     const monthEntries=entries.filter(e=>e.Month===month&&isPersonalExpenseEntry(e));
     if(monthEntries.length>5){const avg=monthEntries.reduce((sum,e)=>sum+e.Amount,0)/monthEntries.length;if(amount>avg*3)showToast(`⚠ High transaction: ₹${fmt(amount)} is ${(amount/avg).toFixed(1)}x monthly average`,'warn');}
@@ -3020,8 +2896,8 @@ function openEditModal(id) {
     <div class="form-group" id="edit-person-group"><label>Person (Friend / Family)</label><select id="edit-person">${personOpts}</select></div>
     <div class="form-group" id="edit-income-source-group"><label>Income Source</label><select id="edit-income-source">${incomeSources.map(x => optionMarkup(x,x,e.IncomeSource || 'Other Income')).join('')}</select></div>
     <div class="form-group" id="edit-tds-group"><label>TDS Deducted (₹)</label><input type="number" min="0" id="edit-tds" value="${Number(e.TDS) || 0}"></div>
-    <div class="form-group"><label>Tally Main Ledger</label><select id="edit-tally-main-ledger">${tallyOptsMain}</select></div>
-    <div class="form-group"><label>Tally Account Ledger</label><select id="edit-tally-account-ledger">${tallyOptsAccount}</select></div>
+    <div class="form-group"><label>Main ledger</label><select id="edit-tally-main-ledger">${tallyOptsMain}</select></div>
+    <div class="form-group"><label>Account ledger</label><select id="edit-tally-account-ledger">${tallyOptsAccount}</select></div>
     <div class="form-group" id="edit-journal-debit-group"><label>Debit Ledger</label><input id="edit-journal-debit" list="edit-journal-ledger-list" value="${escapeHtml(e.DebitLedger || e.JournalDebitLedger || '')}"></div>
     <div class="form-group" id="edit-journal-credit-group"><label>Credit Ledger</label><input id="edit-journal-credit" list="edit-journal-ledger-list" value="${escapeHtml(e.CreditLedger || e.JournalCreditLedger || '')}"><datalist id="edit-journal-ledger-list">${journalLedgerList.map(x=>`<option value="${escapeHtml(x)}"></option>`).join('')}</datalist></div>
     <div class="form-group"><label>Cash Flow Type</label><select id="edit-cftype">${cfOpts}</select></div>
@@ -3384,7 +3260,7 @@ function renderTable() {
   const slice=sorted.slice((currentPage-1)*PAGE_SIZE,currentPage*PAGE_SIZE);
   document.getElementById('entryCount').textContent=`${total} Entries — ₹${fmt(filtered.reduce((sum,e)=>sum+e.Amount,0))} total movement`;
   const tbody=document.getElementById('entryTable');
-  if(!slice.length){tbody.innerHTML=`<tr><td colspan="9"><div class="empty-state"><div class="emoji">🔍</div><div>No entries found</div></div></td></tr>`;}
+  if(!slice.length){tbody.innerHTML=`<tr><td colspan="8"><div class="empty-state"><div class="emoji">🔍</div><div>No entries found</div></div></td></tr>`;}
   else tbody.innerHTML=slice.map(e=>{
     const type=e.TransactionType||'Expense',typeClass=`type-${type.replace(' ','_')}`,pair=entryAccountingPair(e);
     const amtColor=type==='Income'||type==='Loan_Recovery'?'var(--green)':type==='Investment'||type==='Journal'?'var(--purple)':'var(--accent)';
@@ -3393,7 +3269,6 @@ function renderTable() {
     if(e.Exceptional==='Yes')badges.push(`<span class="exceptional-badge" onclick="toggleExceptional('${e.id}')" style="cursor:pointer">⚡ One-off</span>`);
     if(e.TaxRelevant==='Yes'&&e.TaxSection)badges.push(`<span class="tax-badge">${escapeHtml(e.TaxSection)}</span>`);
     if(e.TallyReviewRequired==='Yes')badges.push('<span class="tally-chip" style="color:var(--warning)">Review</span>');
-    const tally=e.TallyImported==='Yes'?'<span class="tally-imported">↓ Imported</span>':e.TallyPosted==='Yes'?'<span class="tally-posted">↑ Posted</span>':`<button class="btn btn-ghost btn-sm" onclick="postEntryToTally('${e.id}')" aria-label="Post to Tally" title="Post to Tally">🧾</button>`;
     return `<tr>
       <td style="white-space:nowrap">${e.Date}</td>
       <td><span class="type-badge ${typeClass}">${escapeHtml(TRANSACTION_TYPE_LABELS[type]||type)}</span></td>
@@ -3402,7 +3277,6 @@ function renderTable() {
       <td class="ledger-cell">${escapeHtml(pair.debit||'—')}</td>
       <td class="ledger-cell">${escapeHtml(pair.credit||'—')}</td>
       <td class="amount-cell" style="color:${amtColor}">₹${fmt(e.Amount)}${e.TDS>0?`<div class="entry-desc-meta">TDS ₹${fmt(e.TDS)}</div>`:''}</td>
-      <td>${tally}</td>
       <td style="white-space:nowrap"><button class="edit-btn" onclick="openEditModal('${e.id}')" aria-label="Edit transaction" title="Edit transaction">✎</button><button class="delete-btn" onclick="deleteEntry('${e.id}')" aria-label="Delete transaction" title="Delete transaction">✕</button></td>
     </tr>`;
   }).join('');
@@ -4275,7 +4149,7 @@ function loadTallySettingsIntoUI() {
   Object.entries(map).forEach(([id, key]) => { const el = document.getElementById(id); if (el) el.value = tallySettings[key] || DEFAULT_TALLY_SETTINGS[key] || ''; });
   setDefaultTallyImportDates();
   populateTallyLedgerSelectors();
-  renderTallyPanel();
+  // No Tally integration UI in mobile suite.
 }
 function saveTallySettingsFromUI(quiet = false) {
   const get = id => (document.getElementById(id)?.value || '').trim();
@@ -4974,8 +4848,8 @@ function importJSON(input) {
       renderIncomeSummaryCards();
       renderIncomeTable();
       renderMonthOverrideList();
-      loadTallySettingsIntoUI();
-      renderTallyPanel();
+      // No Tally integration UI in mobile suite.
+      // No Tally integration UI in mobile suite.
     } catch (err) {
       showToast('Invalid JSON backup file', 'error');
     }
@@ -5028,7 +4902,7 @@ function downloadFile(filename, type, content) {
 // ============================================================
 
 function switchTab(id) {
-  const tabIds = ['dashboard','entries','monthly','income','accounts','networth','investments','cashflow','tax','recurring','rules','data','tally','returns','goals','people'];
+  const tabIds = ['dashboard','entries','monthly','income','accounts','networth','investments','cashflow','tax','recurring','rules','data','returns','goals','people'];
   document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', tabIds[i] === id));
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   const panel = document.getElementById('panel-' + id);
@@ -5043,7 +4917,7 @@ function switchTab(id) {
   if (id === 'tax') renderTax();
   if (id === 'recurring') renderRecurring();
   if (id === 'rules') renderRules();
-  if (id === 'tally') renderTallyPanel();
+  
   if (id === 'returns') { renderReturns(); renderWhatIf(); }
   if (id === 'goals') {renderGoals();if(window.suiteRenderRegister)suiteRenderRegister('insurance');}
   if (id === 'people') {renderPeople();if(window.suiteRenderClaims)suiteRenderClaims();}
@@ -5347,7 +5221,7 @@ function renderAll(which) {
   if (which.includes('dash')) renderDashboard();
   if (which.includes('table')) renderTable();
   if (which.includes('monthly')) renderMonthly();
-  if (which.includes('tally')) renderTallyPanel();
+  
 }
 
 // ============================================================
@@ -6176,7 +6050,7 @@ window.addEventListener('DOMContentLoaded', () => {
   loadIncome();
   loadGoals();
   loadPeople();
-  loadTallySettingsIntoUI();
+  populateTallyLedgerSelectors(); // Local ledger options only.
   document.getElementById('inp-date').value = new Date().toISOString().slice(0, 10);
   document.getElementById('inc-entry-date').value = new Date().toISOString().slice(0, 10);
   document.getElementById('qa-date').value = new Date().toISOString().slice(0, 10);
@@ -6195,7 +6069,7 @@ window.addEventListener('DOMContentLoaded', () => {
   renderIncomeTable();
   renderMonthOverrideList();
   renderGoals();
-  renderTallyPanel();
+  // No Tally integration UI in mobile suite.
   // Keyboard shortcut: press N to open quick add
   document.addEventListener('keydown', e => {
     if (e.key === 'n' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') {
@@ -6253,7 +6127,7 @@ html,body {max-width:100%;margin:0;overflow-x:clip;font-family:system-ui,-apple-
 .mobile-details{border:1px solid var(--border);border-radius:14px;background:var(--surface);margin-bottom:12px;min-width:0}.mobile-details>summary{padding:14px;min-height:48px;cursor:pointer;font-size:14px;font-weight:650}.mobile-details[open]>:not(summary){margin-left:10px;margin-right:10px}.transaction-filters{width:100%;margin:0}.transaction-filters .filters-row{padding-bottom:12px}.ledger-detail-toggle{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--muted);font-size:13px}.ledger-detail-toggle input{width:20px;height:20px;accent-color:var(--accent)}
 #activityFilters{display:flex;flex-direction:column;align-items:stretch;gap:8px}#activityFilters .search-bar{width:100%}#addEntryForm .entry-type-strip,#addEntryForm .entry-form-head p,#entryAccountingBadge{display:none!important}#addEntryForm .entry-form-head{margin-bottom:12px}#inp-amount{font-size:25px;font-weight:650;min-height:58px}#addEntryForm .entry-core-grid{display:flex;flex-direction:column}#addEntryForm .entry-core-grid .form-group:has(#inp-amount){order:-3}#addEntryForm .entry-core-grid .form-group:has(#inp-txtype){order:-2}#addEntryForm .entry-core-grid .form-group:has(#inp-desc){order:-1}#addEntryForm .form-actions .btn-primary{flex:1}#addEntryForm .form-actions{margin-top:18px}.split-row input,.split-row select{min-width:0;max-width:100%;min-height:44px}.split-row button{min-height:44px;min-width:44px}
 @media(max-width:600px){
-#panel-entries .table-wrap{background:transparent;border:0;overflow:visible}#panel-entries .table-wrap table,#panel-entries .table-wrap tbody{display:block;min-width:0;width:100%}#panel-entries .table-wrap thead{display:none}#entryTable tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,auto);gap:5px 10px;margin-bottom:9px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:15px;min-width:0}#entryTable td{padding:0!important;min-width:0;overflow-wrap:anywhere;max-width:100%;white-space:normal!important}#entryTable tr:has(td[colspan]){display:block}#entryTable tr:not(:has(td[colspan])) td:nth-child(1){grid-column:1;grid-row:1;color:var(--muted);font-size:11px}#entryTable td:nth-child(2){grid-column:1;grid-row:3}#entryTable td:nth-child(3){grid-column:1;grid-row:2}#entryTable td:nth-child(4){grid-column:1;grid-row:4;color:var(--muted)}#entryTable td:nth-child(7){grid-column:2;grid-row:2;text-align:right;font-size:15px;max-width:110px}#entryTable td:nth-child(9){grid-column:2;grid-row:3/span 2;display:flex;align-items:center;justify-content:flex-end;gap:2px}#entryTable td:nth-child(5),#entryTable td:nth-child(6),#entryTable td:nth-child(8){display:none}#panel-entries.show-ledger-details #entryTable td:nth-child(5),#panel-entries.show-ledger-details #entryTable td:nth-child(6),#panel-entries.show-ledger-details #entryTable td:nth-child(8){display:block;grid-column:1/-1;grid-row:auto}#panel-entries.show-ledger-details #entryTable td:nth-child(5):before{content:'Debit · ';color:var(--accent)}#panel-entries.show-ledger-details #entryTable td:nth-child(6):before{content:'Credit · ';color:var(--accent)}#entryTable .edit-btn,#entryTable .delete-btn{min-height:44px;min-width:44px;font-size:17px}#entryTable .entry-desc-main{font-size:15px;line-height:1.25}.type-badge{white-space:normal}.pagination{flex-wrap:wrap}
+#panel-entries .table-wrap{background:transparent;border:0;overflow:visible}#panel-entries .table-wrap table,#panel-entries .table-wrap tbody{display:block;min-width:0;width:100%}#panel-entries .table-wrap thead{display:none}#entryTable tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,auto);gap:5px 10px;margin-bottom:9px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:15px;min-width:0}#entryTable td{padding:0!important;min-width:0;overflow-wrap:anywhere;max-width:100%;white-space:normal!important}#entryTable tr:has(td[colspan]){display:block}#entryTable tr:not(:has(td[colspan])) td:nth-child(1){grid-column:1;grid-row:1;color:var(--muted);font-size:11px}#entryTable td:nth-child(2){grid-column:1;grid-row:3}#entryTable td:nth-child(3){grid-column:1;grid-row:2}#entryTable td:nth-child(4){grid-column:1;grid-row:4;color:var(--muted)}#entryTable td:nth-child(7){grid-column:2;grid-row:2;text-align:right;font-size:15px;max-width:110px}#entryTable td:nth-child(8){grid-column:2;grid-row:3/span 2;display:flex;align-items:center;justify-content:flex-end;gap:2px}#entryTable td:nth-child(5),#entryTable td:nth-child(6){display:none}#panel-entries.show-ledger-details #entryTable td:nth-child(5),#panel-entries.show-ledger-details #entryTable td:nth-child(6){display:block;grid-column:1/-1;grid-row:auto}#panel-entries.show-ledger-details #entryTable td:nth-child(5):before{content:'Debit · ';color:var(--accent)}#panel-entries.show-ledger-details #entryTable td:nth-child(6):before{content:'Credit · ';color:var(--accent)}#entryTable .edit-btn,#entryTable .delete-btn{min-height:44px;min-width:44px;font-size:17px}#entryTable .entry-desc-main{font-size:15px;line-height:1.25}.type-badge{white-space:normal}.pagination{flex-wrap:wrap}
 }
 @media(min-width:601px){#addEntryForm .entry-core-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -6261,7 +6135,7 @@ html,body {max-width:100%;margin:0;overflow-x:clip;font-family:system-ui,-apple-
 // The Android icon dock is the only application navigation. A title token keeps it in sync
 // when an existing contextual action changes the HTML panel. No JS bridge is exposed.
 (function(){
- const valid=new Set(['dashboard','entries','monthly','income','accounts','networth','investments','cashflow','tax','recurring','rules','data','tally','returns','goals','people']);
+ const valid=new Set(['dashboard','entries','monthly','income','accounts','networth','investments','cashflow','tax','recurring','rules','data','returns','goals','people']);
  const original=window.switchTab;
  window.suiteToggleEntry=function(open){const f=document.getElementById('addEntryForm'),btn=document.getElementById('newEntryToggle');const next=typeof open==='boolean'?open:f.hidden;f.hidden=!next;btn.setAttribute('aria-expanded',String(next));btn.textContent=next?'×':'＋';btn.setAttribute('aria-label',next?'Close transaction form':'Add transaction');btn.title=next?'Close transaction form':'Add transaction';if(next) f.scrollIntoView({block:'start'});return next;};
  window.suiteNewTransaction=function(){window.switchTab('entries');window.suiteToggleEntry(true);};

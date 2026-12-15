@@ -79,7 +79,7 @@ jobs:
             printf '%s' "$SUITE_FIREBASE_CONFIG" > app/suite-google-services.json
             python3 tools/suite-firebase-config.py --validate app/suite-google-services.json
           else
-            echo "No Firebase client configuration: local-only APKs"
+            echo "::warning::No SUITE_FIREBASE_CONFIG secret: local-only APKs. Google, mobile OTP and email cloud sign-in will not be available."
           fi
       - name: Prepare persistent private APK signing key
         id: signing

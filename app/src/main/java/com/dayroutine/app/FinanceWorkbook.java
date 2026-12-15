@@ -84,7 +84,7 @@ public final class FinanceWorkbook {
             for(int i=0;i<rr.getLength();i++){Element rel=(Element)rr.item(i);if(rel.getAttribute("Id").equals(rid)&&!rel.getAttribute("TargetMode").equalsIgnoreCase("External")){String target=rel.getAttribute("Target");path=target.startsWith("/")?target.substring(1):"xl/"+target;}}
             if(!path.startsWith("xl/worksheets/")||path.contains("..")||!parts.containsKey(path))continue;
             NodeList rows=nodes(xml(parts.get(path)).getDocumentElement(),"row");require(rows.getLength()<=10000,"Statement worksheet too large");
-            int start=-1;boolean hasLedger=false;List<List<String>> out=new ArrayList<>();BigDecimal previous=null;int priorNo=-1;
+            int[] cols=null;List<List<String>> out=new ArrayList<>();BigDecimal previous=null;int priorNo=-1;
             for(int i=0;i<rows.getLength();i++){
                 Element row=(Element)rows.item(i);int num=Integer.parseInt(row.getAttribute("r"));
                 String[] cells=new String[40];Arrays.fill(cells,"");Set<Integer> formulas=new HashSet<>();NodeList cc=nodes(row,"c");
@@ -94,23 +94,41 @@ public final class FinanceWorkbook {
                     if(type.equals("s")){int k=Integer.parseInt(value);require(k>=0&&k<strings.size(),"Invalid shared string");value=strings.get(k);}else if(type.equals("inlineStr"))value=richText(c);
                     cells[col-1]=value.trim();
                 }
-                if(start<0){for(int j=0;j<=cells.length-8;j++){String[] expected={"No","Date","Date","Narration","Debit","Credit","Balance"};boolean match=true;for(int k=0;k<expected.length;k++)if(!cells[j+k].equalsIgnoreCase(expected[k]))match=false;if(match){start=j;hasLedger=cells[j+7].equalsIgnoreCase("Ledger");break;}}continue;}
-                boolean blank=true;for(int k=0;k<7;k++)if(!cells[start+k].isEmpty())blank=false;if(blank)continue;
-                for(int k=0;k<(hasLedger?8:7);k++)require(!formulas.contains(start+k),"Formula or Excel error at statement row "+num+"; paste values first");
+                if(cols==null){cols=bankHeaders(cells);continue;}
+                boolean blank=true;for(int col:cols)if(col>=0&&!cells[col].isEmpty())blank=false;if(blank)continue;
+                // Repeated headers from page exports are not transaction rows.
+                if(bankHeaders(cells)!=null)continue;
+                for(int col:cols)if(col>=0)require(!formulas.contains(col),"Formula or Excel error at statement row "+num+"; paste values first");
                 require(out.size()<1000,"Maximum 1,000 bank rows per import");
-                int no=Integer.parseInt(cells[start]);require(no>0&&(priorNo<0||no==priorNo+1),"Missing or out-of-order transaction number at row "+num);priorNo=no;
-                String date=bankDate(cells[start+1],date1904),secondDate=bankDate(cells[start+2],date1904);
-                String narration=cells[start+3].replaceAll("[\\s\\p{Z}]+"," ").trim();require(!narration.isEmpty()&&narration.length()<=250&&!narration.matches(".*[<>].*"),"Unsupported narration at row "+num);
-                BigDecimal debit=bankMoney(cells[start+4],true),credit=bankMoney(cells[start+5],true),balance=bankMoney(cells[start+6],false);
+                int no=cols[0]<0?num:Integer.parseInt(cells[cols[0]]);require(no>0&&(cols[0]<0||priorNo<0||no==priorNo+1),"Missing or out-of-order transaction number at row "+num);priorNo=no;
+                String date=bankDate(cells[cols[1]],date1904),secondDate=cols[2]<0||cells[cols[2]].isEmpty()?date:bankDate(cells[cols[2]],date1904);
+                String narration=cells[cols[3]].replaceAll("[\\s\\p{Z}]+"," ").trim();require(!narration.isEmpty()&&narration.length()<=250&&!narration.matches(".*[<>].*"),"Unsupported narration at row "+num);
+                BigDecimal debit=bankMoney(cells[cols[4]],true),credit=bankMoney(cells[cols[5]],true),balance=bankMoney(cells[cols[6]],false);
                 require(debit.signum()>=0&&credit.signum()>=0&&((debit.signum()>0) != (credit.signum()>0)),"Exactly one debit or credit required at row "+num);
                 require(previous==null||previous.subtract(debit).add(credit).compareTo(balance)==0,"Running balance mismatch at Excel row "+num);previous=balance;
-                String label=hasLedger?cells[start+7].replaceAll("[\\s\\p{Z}]+"," ").trim():"";require(label.length()<=250,"Ledger hint too long at row "+num);
+                String label=cols[7]>=0?cells[cols[7]].replaceAll("[\\s\\p{Z}]+"," ").trim():"";require(label.length()<=250,"Ledger hint too long at row "+num);
                 String key=bankKey(date,narration,debit.toPlainString(),credit.toPlainString(),balance.toPlainString());
                 out.add(Arrays.asList(Integer.toString(num),Integer.toString(no),date,secondDate,narration,debit.toPlainString(),credit.toPlainString(),balance.toPlainString(),label,key));
             }
-            if(start>=0){require(found==null,"Multiple matching bank worksheets; provide one statement only");found=out;}
+            if(cols!=null){require(found==null,"Multiple matching bank worksheets; provide one statement only");found=out;}
         }
-        require(found!=null&&!found.isEmpty(),"Bank of Baroda statement headers not found. Expected No, Date, Date, Narration, Debit, Credit, Balance.");return found;
+        require(found!=null&&!found.isEmpty(),"No supported bank transaction table found. Use BOB statement (not Import Excel), with date, narration, debit, credit and balance columns.");return found;
+    }
+    // Match names rather than an exact column position. No classification is inferred.
+    private static int[] bankHeaders(String[] cells) {
+        int[] c=new int[8];Arrays.fill(c,-1);
+        for(int i=0;i<cells.length;i++){
+            String h=cells[i].toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+            if(Arrays.asList("no","sno","srno","serialno","slno","transactionno").contains(h)){if(c[0]>=0)return null;c[0]=i;}
+            else if(Arrays.asList("date","transactiondate","txndate","postingdate","trandate","bookdate").contains(h)){if(c[1]<0)c[1]=i;else if(c[2]<0)c[2]=i;else return null;}
+            else if(Arrays.asList("valuedate","effectivedate").contains(h)){if(c[2]>=0)return null;c[2]=i;}
+            else if(Arrays.asList("narration","description","particulars","transactiondetails","transactiondescription","remarks").contains(h)){if(c[3]>=0)return null;c[3]=i;}
+            else if(Arrays.asList("debit","debitamount","withdrawal","withdrawals","withdrawalamount","debitinr","withdrawalamt").contains(h)){if(c[4]>=0)return null;c[4]=i;}
+            else if(Arrays.asList("credit","creditamount","deposit","deposits","depositamount","creditinr","depositamt").contains(h)){if(c[5]>=0)return null;c[5]=i;}
+            else if(Arrays.asList("balance","runningbalance","closingbalance","balanceinr","balanceamount").contains(h)){if(c[6]>=0)return null;c[6]=i;}
+            else if(Arrays.asList("ledger","ledgername").contains(h)){if(c[7]>=0)return null;c[7]=i;}
+        }
+        return c[1]>=0&&c[3]>=0&&c[4]>=0&&c[5]>=0&&c[6]>=0?c:null;
     }
     private static String bankKey(String...fields) throws Exception {
         java.security.MessageDigest md=java.security.MessageDigest.getInstance("SHA-256");for(String f:fields){md.update(f.getBytes(StandardCharsets.UTF_8));md.update((byte)0);}StringBuilder hex=new StringBuilder();for(byte b:md.digest())hex.append(String.format(Locale.ROOT,"%02x",b&255));return "BOB-"+hex;

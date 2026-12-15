@@ -79,6 +79,7 @@ fun SuiteRoot(act: MainActivity) {
     val nav = remember { Nav().apply { tab = when { Suite.health -> Tab.WORKOUT; Suite.journal -> Tab.JOURNAL; Suite.finance -> Tab.MONEY; else -> Tab.TODAY } } }
     var financeSection by rememberSaveable { mutableStateOf("dashboard") }
     var quickRequest by rememberSaveable { mutableStateOf(0L) }
+    var welcome by remember { mutableStateOf(!SuiteHelp.seen(act)) }
     var profileReady by remember { mutableStateOf(SuiteProfile.ready(act)) }
     var profileVersion by remember { mutableIntStateOf(0) }
     var accountSetup by remember { mutableStateOf(false) }
@@ -132,6 +133,10 @@ fun SuiteRoot(act: MainActivity) {
             } }
             return@AppTheme
         }
+        if(welcome) {
+            Scaffold(containerColor=p.bg) { pad -> Box(Modifier.padding(pad).fillMaxSize()) { SuiteHelpScreen(act,true,onProfile={if(SuiteHelp.markSeen(act)){welcome=false;profileReady=false}},onDone={if(SuiteHelp.markSeen(act))welcome=false}) } }
+            return@AppTheme
+        }
         if(!profileReady) {
             Scaffold(containerColor=p.bg) { pad -> Box(Modifier.padding(pad).fillMaxSize()) { SuiteProfileScreen(true,onAccount={accountSetup=true}){profileReady=true;profileVersion++} } }
             return@AppTheme
@@ -147,7 +152,7 @@ fun SuiteRoot(act: MainActivity) {
         }
         val cur = if (tabOn(nav.tab)) nav.tab else home
         val sub = if(cur==Tab.MORE) nav.more else null
-        val title = when { Suite.finance && cur==Tab.MONEY -> SuiteNavigation.financeLabel(financeSection); Suite.journal && cur==Tab.JOURNAL -> when(nav.journalView){"calendar"->"Journal calendar";"photos"->"Memories";"tags"->"Tags";else->"Journal"}; cur==Tab.MORE -> links.firstOrNull { it.third==sub && sub!=null }?.first ?: if(sub=="legal") "Terms & privacy" else if(sub=="ownerProfile") "Your profile" else if(sub=="account") "Shared account" else "Settings"; else -> links.firstOrNull { it.second==cur }?.first ?: Suite.title }
+        val title = when { Suite.finance && cur==Tab.MONEY -> SuiteNavigation.financeLabel(financeSection); Suite.journal && cur==Tab.JOURNAL -> when(nav.journalView){"calendar"->"Journal calendar";"photos"->"Memories";"tags"->"Tags";else->"Journal"}; cur==Tab.MORE -> links.firstOrNull { it.third==sub && sub!=null }?.first ?: if(sub=="legal") "Terms & privacy" else if(sub=="ownerProfile") "Your profile" else if(sub=="account") "Shared account" else if(sub=="help") "Help & FAQ" else "Settings"; else -> links.firstOrNull { it.second==cur }?.first ?: Suite.title }
         val active = when {
             Suite.finance -> if(cur==Tab.MONEY) SuiteNavigation.financeGroup(financeSection) else "Tools"
             Suite.health -> when(sub){"fitness"->"Fitness";"medicine","medicineSchedule"->"Medicines";"vitals","hydration","sleep","symptoms"->"Vitals";else->if(cur==home)"Home" else "More"}
@@ -212,6 +217,7 @@ fun SuiteRoot(act: MainActivity) {
                         SuiteMenuRow("Your profile",sub=="ownerProfile","route_ownerProfile"){route(Tab.MORE,"ownerProfile")}
                         SuiteMenuRow("Shared account",sub=="account","route_account"){route(Tab.MORE,"account")}
                         SuiteMenuRow("Settings & appearance",cur==Tab.MORE && sub==null,"route_preferences"){route(Tab.MORE)}
+                        SuiteMenuRow("Help & FAQ",sub=="help","route_help"){route(Tab.MORE,"help")}
                         SuiteMenuRow("Terms & privacy",sub=="legal","route_legal"){route(Tab.MORE,"legal")}
                         if(Suite.finance) SuiteMenuRow("Lock finance",false,"finance_lock"){sheet=null;Lock.unlocked.value=false}
                     }
@@ -259,6 +265,7 @@ private fun SuiteMore(act: MainActivity, nav: Nav, dark: Boolean, goHome: () -> 
         "focus" -> FocusStudio()
         "journalImport" -> JournalImport(act,nav)
         "vitals" -> VitalLog()
+        "help" -> SuiteHelpScreen(act,onDone=goHome)
         "legal" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {Text("Terms of use",style=MaterialTheme.typography.titleLarge);Text(SuiteConsent.terms);Text("Privacy notice",style=MaterialTheme.typography.titleLarge);Text(SuiteConsent.privacy);Text(SuiteConsent.VERSION)}
         "sched","rep","settings" -> WebSection(act,"file:///android_asset/index.html?embed=${nav.more}",dark,goHome)
         else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -292,6 +299,7 @@ private fun FinancePreview(act: MainActivity, section: String, drawerOpen: Boole
     var web by remember { mutableStateOf<WebView?>(null) }
     var ready by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
+    var importError by remember { mutableStateOf<String?>(null) }
     var dataActionsExpanded by remember { mutableStateOf(false) }
     val templatePicker=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { uri ->
         if(uri!=null) exportScope.launch {
@@ -301,7 +309,7 @@ private fun FinancePreview(act: MainActivity, section: String, drawerOpen: Boole
     }
     val importPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if(uri!=null && Lock.unlocked.value) exportScope.launch {
-            importing=true
+            importing=true;importError=null
             val parsed=withContext(Dispatchers.IO) { runCatching {
                 val rows=act.contentResolver.openInputStream(uri)?.use { FinanceWorkbook.read(it) } ?: error("Cannot open workbook")
                 JSONArray().apply { rows.forEach { row -> put(JSONArray(row)) } }.toString()
@@ -309,14 +317,14 @@ private fun FinancePreview(act: MainActivity, section: String, drawerOpen: Boole
             importing=false
             if(Lock.unlocked.value && ready) {
                 parsed.onSuccess { payload -> web?.evaluateJavascript("window.suitePreviewExcel&&suitePreviewExcel(JSON.parse("+JSONObject.quote(payload)+"))",null) }
-                    .onFailure { toast(act,it.message?.take(180) ?: "Invalid Excel workbook") }
+                    .onFailure { importError=(it.message?.take(220) ?: "Invalid Excel workbook") + " For an original bank statement use BOB statement instead.";dataActionsExpanded=true }
             }
         }
     }
 
     val bankPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if(uri!=null && Lock.unlocked.value) exportScope.launch {
-            importing=true
+            importing=true;importError=null
             val parsed=withContext(Dispatchers.IO) { runCatching {
                 val rows=act.contentResolver.openInputStream(uri)?.use { FinanceWorkbook.readBank(it) } ?: error("Cannot open statement")
                 JSONArray().apply { rows.forEach { row -> put(JSONArray(row)) } }.toString()
@@ -324,7 +332,7 @@ private fun FinancePreview(act: MainActivity, section: String, drawerOpen: Boole
             importing=false
             if(Lock.unlocked.value && ready) {
                 parsed.onSuccess { payload -> dataActionsExpanded=false;web?.evaluateJavascript("window.suitePreviewBank&&suitePreviewBank(JSON.parse("+JSONObject.quote(payload)+"))",null) }
-                    .onFailure { toast(act,it.message?.take(180) ?: "Invalid Bank of Baroda workbook") }
+                    .onFailure { importError=it.message?.take(240) ?: "Invalid Bank of Baroda workbook";dataActionsExpanded=true }
             }
         }
     }
@@ -336,13 +344,14 @@ private fun FinancePreview(act: MainActivity, section: String, drawerOpen: Boole
         if(section=="data") {
         OutlinedButton(onClick={dataActionsExpanded=!dataActionsExpanded},modifier=Modifier.fillMaxWidth().padding(horizontal=12.dp)){Text(if(dataActionsExpanded) "− Import / export tools" else "+ Import / export tools")}
         if(dataActionsExpanded) {
+        importError?.let { Text(it,color=MaterialTheme.colorScheme.error,modifier=Modifier.padding(horizontal=12.dp,vertical=4.dp)) }
         Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(enabled=ready&&!importing,onClick={templatePicker.launch("PLS_Finance_Import_Template.xlsx")},modifier=Modifier.weight(1f)){Text("↓ Excel template")}
                 Button(enabled=ready&&!importing,onClick={importPicker.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))},modifier=Modifier.weight(1f)){Text(if(importing) "Reading…" else "↑ Import Excel")}
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                Button(enabled=ready&&!importing,onClick={bankPicker.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))},modifier=Modifier.weight(1f)){Text("↑ BOB statement")}
+                Button(enabled=ready&&!importing,onClick={bankPicker.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))},modifier=Modifier.weight(1f)){Text("↑ BOB statement (.xlsx)")}
                 OutlinedButton(enabled=ready&&!importing,onClick={dataActionsExpanded=false;web?.evaluateJavascript("window.suiteResumeBank&&suiteResumeBank()",null)},modifier=Modifier.weight(1f)){Text("Resume review")}
             }
             OutlinedButton(enabled=ready&&pendingCsv==null&&pendingSnapshot==null,onClick={
@@ -373,7 +382,7 @@ private fun FinancePreview(act: MainActivity, section: String, drawerOpen: Boole
                 }
             },modifier=Modifier.fillMaxWidth()){Text("Export data snapshot (JSON)")}
         }
-        Text("Unencrypted exports. Excel imports are previewed before saving. Restore and live Tally are unavailable.",modifier=Modifier.padding(horizontal=12.dp,vertical=3.dp),color=p.mu,style=MaterialTheme.typography.bodySmall)
+        Text("Unencrypted exports. Excel imports are previewed before saving. Full record restoration is not yet available.",modifier=Modifier.padding(horizontal=12.dp,vertical=3.dp),color=p.mu,style=MaterialTheme.typography.bodySmall)
         }
         }
     AndroidView(modifier = Modifier.weight(1f).fillMaxWidth(), factory = { c ->
